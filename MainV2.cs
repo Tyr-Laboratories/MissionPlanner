@@ -1670,37 +1670,14 @@ namespace MissionPlanner
                     }
                 }
 
-                // check for newer firmware
+                // Tyr's aircraft run their own ArduPilot branch, so Mission Planner
+                // does not compare their firmware with ArduPilot's releases or offer
+                // an update, which would remove the branch's features.
                 if (showui)
                     Task.Run(() =>
                     {
                         try
                         {
-                            string[] fields1 = comPort.MAV.VersionString.Split(' ');
-
-                            var softwares = APFirmware.GetReleaseNewest(APFirmware.RELEASE_TYPES.OFFICIAL);
-
-                            foreach (var item in softwares)
-                            {
-                                // check primare firmware type. ie arudplane, arducopter
-                                if (fields1[0].ToLower().Contains(item.VehicleType.ToLower()))
-                                {
-                                    Version ver1 = VersionDetection.GetVersion(comPort.MAV.VersionString);
-                                    Version ver2 = item.MavFirmwareVersion;
-
-                                    if (ver2 > ver1)
-                                    {
-                                        Common.MessageShowAgain(Strings.NewFirmware + "-" + item.VehicleType + " " + ver2,
-                                            Strings.NewFirmwareA + item.VehicleType + " " + ver2 + Strings.Pleaseup +
-                                            "[link;https://discuss.ardupilot.org/tags/stable-release;Release Notes]");
-                                        break;
-                                    }
-
-                                    // check the first hit only
-                                    break;
-                                }
-                            }
-
                             // load version specific config
                             ParameterMetaDataRepositoryAPMpdef.GetMetaDataVersioned(VersionDetection.GetVersion(comPort.MAV.VersionString));
                         }
@@ -3402,6 +3379,14 @@ namespace MissionPlanner
                 }
             };
 
+            // Each frame is copied here, on GStreamer's frame thread, into a bitmap
+            // Mission Planner owns, in the format the HUD uploads. The UI thread
+            // then only uploads and draws it: libgdiplus gives LockBits a bitmap's
+            // own pixels when the formats match, so it converts nothing. The HUD
+            // never holds a pointer into GStreamer's buffer, which GStreamer frees
+            // as this handler returns. The HUD's lock is taken only to swap the
+            // frame, so video cannot stall the UI.
+            var frameBytes = new byte[0];
             GCSViews.FlightData.hudGStreamer.OnNewImage += (sender, image) =>
             {
                 try
@@ -3412,11 +3397,19 @@ namespace MissionPlanner
                         return;
                     }
 
+                    var length = 4 * image.Width * image.Height;
+                    if (frameBytes.Length != length)
+                        frameBytes = new byte[length];
+                    Marshal.Copy(image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0, frameBytes, 0,
+                        length);
+                    var frame = new Bitmap(image.Width, image.Height, PixelFormat.Format32bppArgb);
+                    var pixels = frame.LockBits(new Rectangle(0, 0, image.Width, image.Height),
+                        ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                    Marshal.Copy(frameBytes, 0, pixels.Scan0, length);
+                    frame.UnlockBits(pixels);
+
                     var old = GCSViews.FlightData.myhud.bgimage;
-                    GCSViews.FlightData.myhud.bgimage = new Bitmap(image.Width, image.Height, 4 * image.Width,
-                        PixelFormat.Format32bppPArgb,
-                        image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888)
-                            .Scan0);
+                    GCSViews.FlightData.myhud.bgimage = frame;
                     if (old != null)
                         old.Dispose();
                 }

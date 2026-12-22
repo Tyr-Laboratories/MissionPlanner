@@ -1196,7 +1196,11 @@ namespace MissionPlanner.Utilities
         {
             string stringpipeline = (string)datao;
 
-            Environment.SetEnvironmentVariable("GST_DEBUG", "*:4");
+            // At GStreamer's INFO level each element logs on every frame, which
+            // fills the session's log and takes CPU time. Warnings and errors
+            // suffice, unless the environment asks for more.
+            if (Environment.GetEnvironmentVariable("GST_DEBUG") == null)
+                Environment.SetEnvironmentVariable("GST_DEBUG", "*:2");
 
             try
             {
