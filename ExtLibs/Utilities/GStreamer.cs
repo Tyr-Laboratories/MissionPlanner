@@ -1184,6 +1184,7 @@ namespace MissionPlanner.Utilities
         public Thread Start(string stringpipeline)
         {
             Stop();
+            threadShouldRun = true;
             _backgroundWorker = new Thread(ThreadStart) {IsBackground = true, Name = "gstreamer"};
             _backgroundWorker.Start(stringpipeline);
 
@@ -1191,11 +1192,25 @@ namespace MissionPlanner.Utilities
         }
 
 
+        // A pipeline that stops by itself is built again, a quarter second later, until
+        // Stop(). The hardware H.265 decoder stops its pipeline with an error on
+        // a frame its driver refuses, as after a lost packet, and the picture
+        // then returns at the camera's next keyframe.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
         void ThreadStart(object datao)
         {
-            string stringpipeline = (string)datao;
+            while (Run((string)datao) && threadShouldRun)
+            {
+                log.Warn("the video pipeline stopped; it is built again");
+                Thread.Sleep(250);
+            }
+        }
 
+        // Runs the pipeline once. Gives whether it stopped by itself, so is to be
+        // built again; false when GStreamer or the pipeline cannot start at all.
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
+        bool Run(string stringpipeline)
+        {
             // At GStreamer's INFO level each element logs on every frame, which
             // fills the session's log and takes CPU time. Warnings and errors
             // suffice, unless the environment asks for more.
@@ -1211,13 +1226,13 @@ namespace MissionPlanner.Utilities
             {
                 CustomMessageBox.Show("The file was not found at " + GstLaunch +
                                       "\nPlease verify permissions " + ex.ToString());
-                return;
+                return false;
             }
             catch (BadImageFormatException)
             {
                 CustomMessageBox.Show("The incorrect exe architecture has been detected at " + GstLaunch +
                                       "\nPlease install gstreamer for the correct architecture");
-                return;
+                return false;
             }
 
             NativeMethods.gst_version(out uint v1, out uint v2, out uint v3, out uint v4);
@@ -1230,7 +1245,7 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_init_check: " + er.message);
-                return;
+                return false;
             }
 
             /* Set up the pipeline */
@@ -1244,7 +1259,7 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_parse_launch: " + er.message);
-                return;
+                return false;
             }
 
             NativeMethods.gst_debug_bin_to_dot_file(pipeline, GstDebugGraphDetails.GST_DEBUG_GRAPH_SHOW_ALL,
@@ -1278,7 +1293,7 @@ namespace MissionPlanner.Utilities
             int trys = 0;
             GstAppSinkCallbacks callbacks2 = callbacks;
 
-            threadShouldRun = true;
+            var stopped = false;
 
             // not using appsink
             if (appsink == IntPtr.Zero && running)
@@ -1286,22 +1301,25 @@ namespace MissionPlanner.Utilities
                 /* Wait until error or EOS */
                 NativeMethods.gst_bus_timed_pop_filtered(bus, GST_CLOCK_TIME_NONE,
                     (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
-                threadShouldRun = false;
+                stopped = true;
 
-            }
-            else {
-                var msg = NativeMethods.gst_bus_timed_pop_filtered(bus, 0,
-                     (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
-                if (msg != IntPtr.Zero)
-                    threadShouldRun = false;
             }
 
             log.Info("start frame loop gst_app_sink_is_eos");
-            while (threadShouldRun && !NativeMethods.gst_app_sink_is_eos(appsink))
+            while (threadShouldRun && !stopped && !NativeMethods.gst_app_sink_is_eos(appsink))
             {
+                // An error or the end on the bus stops the run.
+                if (NativeMethods.gst_bus_timed_pop_filtered(bus, 0,
+                        (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS)) != IntPtr.Zero)
+                {
+                    stopped = true;
+                    break;
+                }
+
                 try
                 {
-                        var sample = NativeMethods.gst_app_sink_try_pull_sample(appsink, GST_SECOND * 5);
+                    // A second's wait, so a stopped pipeline is seen within one.
+                    var sample = NativeMethods.gst_app_sink_try_pull_sample(appsink, GST_SECOND);
                     if (sample != IntPtr.Zero)
                     {
                         trys = 0;
@@ -1349,6 +1367,8 @@ namespace MissionPlanner.Utilities
             _onNewImage?.Invoke(null, null);
 
             log.Info("Gstreamer Exit");
+
+            return threadShouldRun;
         }
 
         ~GStreamer()
