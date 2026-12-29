@@ -8,6 +8,7 @@ namespace MissionPlanner
     {
         public Splash()
         {
+            HandleCreated += X11WindowClass.Set;
             InitializeComponent();
 
             string strVersion = typeof(Splash).GetType().Assembly.GetName().Version.ToString();

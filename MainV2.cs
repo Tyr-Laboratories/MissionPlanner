@@ -632,6 +632,7 @@ namespace MissionPlanner
 
         public MainV2()
         {
+            HandleCreated += X11WindowClass.Set;
             log.Info("Mainv2 ctor");
 
             SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
