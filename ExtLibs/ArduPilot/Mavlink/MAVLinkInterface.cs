@@ -5130,17 +5130,8 @@ Mission Planner waits for 2 valid heartbeat packets before connecting
                             packetSeqNo != MAVlist[sysid, compid].recvpacketcount)
                         {
                             MAVlist[sysid, compid].synclost++; // actual sync loss's
-                            int numLost = 0;
-
-                            if (packetSeqNo < ((MAVlist[sysid, compid].recvpacketcount + 1)))
-                                // recvpacketcount = 255 then   10 < 256 = true if was % 0x100 this would fail
-                            {
-                                numLost = 0x100 - expectedPacketSeqNo + packetSeqNo;
-                            }
-                            else
-                            {
-                                numLost = packetSeqNo - expectedPacketSeqNo;
-                            }
+                            // seq is one byte, so the gap is taken modulo 256
+                            int numLost = (packetSeqNo - expectedPacketSeqNo) & 0xFF;
 
                             MAVlist[sysid, compid].packetslost += numLost;
                             WhenPacketLost.OnNext(numLost);
