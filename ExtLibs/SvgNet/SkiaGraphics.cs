@@ -75,6 +75,9 @@ namespace System
                 }
                 else
                 {
+                    // The font's own name: for an empty one, Skia on Linux gives a
+                    // typeface with no glyphs, and the text draws as nothing.
+                    id = font.Name;
                     if (!fontcache.ContainsKey(id))
                         fontcache[id] = SKTypeface.FromFamilyName(id);
                 }
