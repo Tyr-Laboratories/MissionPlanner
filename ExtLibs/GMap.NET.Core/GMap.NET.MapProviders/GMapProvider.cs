@@ -379,6 +379,29 @@ namespace GMap.NET.MapProviders
         public bool BypassCache = false;
 
         /// <summary>
+        /// The map's pictures are files of the user's. So it shows in every access mode, no picture is stored a
+        /// second time, and past SharpestAt its picture is enlarged, but never over a sharper one.
+        /// </summary>
+        public bool OnDisk = false;
+
+        /// <summary>
+        /// For a map on a disk: the deepest zoom that it has around this place. 0 if the place is not in its
+        /// area, and then it is not enlarged there.
+        /// </summary>
+        public virtual int SharpestAt(GPoint pos, int zoom)
+        {
+            return 0;
+        }
+
+        /// <summary>
+        /// For a map on a disk: full maps show through it, as under rivers or borders.
+        /// </summary>
+        public virtual bool Layer
+        {
+            get { return false; }
+        }
+
+        /// <summary>
         /// internal proxy for image managment
         /// </summary>
         public static PureImageProxy TileImageProxy;

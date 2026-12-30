@@ -738,7 +738,7 @@ namespace GMap.NET
 
             if(ret == null)
             {
-               if(Mode != AccessMode.ServerOnly && !provider.BypassCache)
+               if(Mode != AccessMode.ServerOnly && !provider.BypassCache && !provider.OnDisk)
                {
                   if(PrimaryCache != null)
                   {
@@ -780,7 +780,7 @@ namespace GMap.NET
                   }
                }
 
-               if(Mode != AccessMode.CacheOnly)
+               if(Mode != AccessMode.CacheOnly || provider.OnDisk)
                {
                   ret = provider.GetTileImage(pos, zoom);
                   {
@@ -792,7 +792,7 @@ namespace GMap.NET
                            MemoryCache.AddTileToMemoryCache(rtile, ret.Data.ToArray());
                         }
 
-                        if (Mode != AccessMode.ServerOnly && !provider.BypassCache)
+                        if (Mode != AccessMode.ServerOnly && !provider.BypassCache && !provider.OnDisk)
                         {
                            EnqueueCacheTask(new CacheQueueItem(rtile, ret.Data.ToArray(), CacheUsage.Both));
                         }

@@ -89,6 +89,12 @@ namespace GMap.NET.MapProviders
         public bool TryCorrectVersion = true;
         static bool init = false;
 
+        /// <summary>
+        /// The versions of Google's maps are known. A picture that was asked for before, with an old version,
+        /// was not found, so a map that shows one of them is to be drawn anew. It comes from any thread.
+        /// </summary>
+        public static event Action VersionsKnown;
+
         public override void OnInitialized()
         {
             if (!init && TryCorrectVersion)
@@ -226,6 +232,10 @@ namespace GMap.NET.MapProviders
                         }
 
                         init = true; // try it only once
+
+                        var known = VersionsKnown;
+                        if (known != null)
+                            known();
                     }
                     catch (Exception ex)
                     {

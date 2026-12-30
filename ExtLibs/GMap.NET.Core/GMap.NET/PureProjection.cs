@@ -222,7 +222,7 @@ namespace GMap.NET
             for(long y = (topLeft.Y - padding); y <= (rightBottom.Y + padding); y++)
             {
                GPoint p = new GPoint(x, y);
-               if(!ret.Contains(p) && p.X >= 0 && p.Y >= 0)
+               if(p.X >= 0 && p.Y >= 0)
                {
                   ret.Add(p);
                }
