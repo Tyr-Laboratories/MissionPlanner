@@ -68,8 +68,8 @@ namespace MissionPlannerTests.Controls
             add("prearm", longest ? "Not Ready to Arm" : "Ready", font + 2, width - 26 * font, upper - 4, true, 1);
             add("groundspeed", longest ? "GS 100.0m/s" : "GS 9", font, 1, tape + font + 12, false, 2);
             add("distance", longest ? "99999m>99" : "1m>1", font, width - 60, tape + font + 12, true, 2);
-            add("airspeed", longest ? "AS 100.0m/s" : "AS 9", font, 1, tape + 5, false, 2);
-            add("mode", longest ? "Loiter to QLand" : "RTL", font, width - 60, tape + 5, true, 2);
+            add("airspeed", longest ? "AS 100.0m/s" : "AS 9", font, 1, tape + 5, false, 3);
+            add("mode", longest ? "Loiter to QLand" : "RTL", font, width - 60, tape + 5, true, 3);
             return texts;
         }
 
@@ -97,7 +97,7 @@ namespace MissionPlannerTests.Controls
                         continue;
                     var texts = Texts(width, height, true);
                     RectangleF[] places;
-                    var factor = HudTextLayout.Place(texts, width, height * 0.75f, height, 11f / (font + 5), out places);
+                    var factor = HudTextLayout.Place(texts, new RectangleF(0, height * 0.75f, width, height * 0.25f), 11f / (font + 5), out places);
                     var at = width + " x " + height;
                     Assert.AreEqual(texts.Count, places.Length, at);
                     Assert.IsTrue(Apart(places), at);
@@ -116,7 +116,7 @@ namespace MissionPlannerTests.Controls
                 new HudText { Id = "mode", Size = new SizeF(30, 14), Today = new PointF(350, 240), Right = true, Row = 2 }
             };
             RectangleF[] places;
-            Assert.AreEqual(1f, HudTextLayout.Place(texts, 400, 225, 300, 0.6f, out places));
+            Assert.AreEqual(1f, HudTextLayout.Place(texts, new RectangleF(0, 225, 400, 75), 0.6f, out places));
             for (var i = 0; i < texts.Count; i++)
                 Assert.AreEqual(new RectangleF(texts[i].Today, texts[i].Size), places[i]);
         }
@@ -130,7 +130,7 @@ namespace MissionPlannerTests.Controls
                 new HudText { Id = "battery", Size = new SizeF(230, 14), Today = new PointF(10, 280), Row = 0 }
             };
             RectangleF[] places;
-            Assert.AreEqual(1f, HudTextLayout.Place(texts, 300, 225, 300, 0.6f, out places));
+            Assert.AreEqual(1f, HudTextLayout.Place(texts, new RectangleF(0, 225, 300, 75), 0.6f, out places));
             Assert.AreEqual(300, places[0].Right, 0.01);
             Assert.AreEqual(300 - 14, places[0].Top, 0.01);
             Assert.AreEqual(300 - 28, places[1].Top, 0.01);
@@ -146,10 +146,10 @@ namespace MissionPlannerTests.Controls
                 new HudText { Id = "battery", Size = new SizeF(battery, 12), Widest = 160, Today = new PointF(7, 205), Row = 1 },
                 new HudText { Id = "speed", Size = new SizeF(60, 12), Today = new PointF(1, 170), Row = 2 }
             };
-            if (prearm)
-                texts.Add(new HudText { Id = "prearm", Size = new SizeF(115, 14), Today = new PointF(116, 190), Right = true, Row = 1 });
+            // Armed, it is empty and keeps its room.
+            texts.Add(new HudText { Id = "prearm", Size = new SizeF(prearm ? 115 : 0, 14), Widest = 115, Today = new PointF(116, 190), Right = true, Row = 1 });
             RectangleF[] places;
-            HudTextLayout.Place(texts, 298, 165, 220, 0.9f, out places);
+            HudTextLayout.Place(texts, new RectangleF(1, 165, 294, 55), 0.9f, out places);
             return places;
         }
 
@@ -171,6 +171,28 @@ namespace MissionPlannerTests.Controls
             Assert.AreEqual(Flight(160, 90, true)[0].Right, Flight(160, 60, true)[0].Right);
         }
 
+        // The ground station's HUD: 298 x 220, a font of 7, and 55 pixels below the scales.
+        [TestMethod]
+        public void FourRowsFitAtFullSizeInAHudOf300Pixels()
+        {
+            Func<string, float, float, bool, int, HudText> text = (id, width, height, right, row) =>
+                new HudText { Id = id, Size = new SizeF(width, height), Today = new PointF(1, 205), Right = right, Row = row };
+            var texts = new List<HudText>
+            {
+                text("gps", 90, 12, true, 0), text("vibe", 30, 14, true, 0), text("ekf", 28, 14, true, 0),
+                text("battery", 163, 12, false, 1), text("prearm", 115, 14, true, 1),
+                text("airspeed", 77, 12, false, 3), text("groundspeed", 79, 12, false, 2),
+                text("mode", 92, 12, true, 3), text("distance", 61, 12, true, 2)
+            };
+            RectangleF[] places;
+            Assert.AreEqual(1f, HudTextLayout.Place(texts, new RectangleF(1, 165, 294, 55), 0.9f, out places));
+            Assert.IsTrue(Apart(places));
+            CollectionAssert.AreEqual(new[] { 206f, 206f, 206f, 192f, 192f, 168f, 180f, 168f, 180f }, places.Select(p => p.Y).ToArray());
+            Assert.AreEqual(1f, places[5].X);
+            Assert.AreEqual(1f, places[6].X);
+            Assert.AreEqual(295f, places[7].Right);
+        }
+
         [TestMethod]
         public void AHudWithoutRoomStillHasEveryText()
         {
@@ -178,7 +200,7 @@ namespace MissionPlannerTests.Controls
             {
                 var texts = Texts(size.Width, size.Height, true);
                 RectangleF[] places;
-                HudTextLayout.Place(texts, size.Width, size.Height * 0.75f, size.Height, 1, out places);
+                HudTextLayout.Place(texts, new RectangleF(0, size.Height * 0.75f, size.Width, size.Height * 0.25f), 1, out places);
                 Assert.AreEqual(texts.Count, places.Length);
             }
         }

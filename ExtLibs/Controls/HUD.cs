@@ -3297,15 +3297,16 @@ namespace MissionPlanner.Controls
                         two ? upper : lower, false, 1);
                 }
 
-                if (displayprearm && status == false)
-                    AddBottomText("prearm", prearmstatus ? HUDT.ReadyToArm : HUDT.NotReadyToArm, "", fontsize + 2,
+                // Armed, it is empty and keeps its room, so that arming moves no other text.
+                if (displayprearm)
+                    AddBottomText("prearm", status ? "" : prearmstatus ? HUDT.ReadyToArm : HUDT.NotReadyToArm, HUDT.NotReadyToArm, fontsize + 2,
                         prearmstatus ? _whiteBrush : red, this.Width - (prearmstatus ? 24 : 26) * fontsize, upper - 4, true, 1);
             }
 
             if (displayspeed)
             {
                 AddBottomText("airspeed", HUDT.AS + _airspeed.ToString("0.0") + speedunit, HUDT.AS + "88.8" + speedunit, fontsize,
-                    _lowairspeed ? red : _whiteBrush, 1, scales + 5, false, 2);
+                    _lowairspeed ? red : _whiteBrush, 1, scales + 5, false, 3);
                 AddBottomText("groundspeed", HUDT.GS + _groundspeed.ToString("0.0") + speedunit, HUDT.GS + "88.8" + speedunit, fontsize,
                     _lowgroundspeed ? red : _whiteBrush, 1, scales + fontsize + 12, false, 2);
             }
@@ -3313,7 +3314,7 @@ namespace MissionPlanner.Controls
             if (displayalt)
             {
                 AddBottomText("mode", _mode, "QAUTOTUNE", fontsize, _modechanged.AddSeconds(2) > datetime ? _redBrush : _whiteBrush,
-                    besideAltitude, scales + 5, true, 2);
+                    besideAltitude, scales + 5, true, 3);
 
                 var dist = _disttowp;
                 var unit = distunit;
@@ -3339,10 +3340,18 @@ namespace MissionPlanner.Controls
             }
 
             // No text gets a size below 6.
-            var factor = HudTextLayout.Place(places, this.Width, scales, this.Height,
+            var factor = HudTextLayout.Place(places, new RectangleF(1, scales, this.Width - 4, this.Height - scales),
                 (6f + LetterExtra) / (fontsize + LetterExtra), out bottomPlaces);
-            foreach (var text in bottomTexts)
+            if (factor == 1)
+                return;
+            for (var i = 0; i < bottomTexts.Count; i++)
+            {
+                var text = bottomTexts[i];
                 text.Size = (text.Size + LetterExtra) * factor - LetterExtra;
+                // A letter's width is in whole pixels, so a smaller text is not smaller by quite the factor.
+                if (text.Place.Right)
+                    bottomPlaces[i].X = bottomPlaces[i].Right - TextWidth(text.Text, text.Size);
+            }
         }
 
         /// <summary>
