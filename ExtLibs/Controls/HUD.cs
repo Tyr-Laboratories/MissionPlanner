@@ -2035,6 +2035,8 @@ namespace MissionPlanner.Controls
                     this._whitePen.Color = _hudcolor;
                 }
 
+                PlaceBottomTexts(fontsize);
+
                 // draw sky
                 if (bgon == true)
                 {
@@ -2524,29 +2526,8 @@ namespace MissionPlanner.Controls
 
                     graphicsObject.ResetTransform();
 
-                    // extra text data
-
-                    if (_lowairspeed)
-                    {
-                        drawstring(HUDT.AS + _airspeed.ToString("0.0") + speedunit, font, fontsize,
-                            (SolidBrush) Brushes.Red, 1, scrollbg.Bottom + 5);
-                    }
-                    else
-                    {
-                        drawstring(HUDT.AS + _airspeed.ToString("0.0") + speedunit, font, fontsize, _whiteBrush, 1,
-                            scrollbg.Bottom + 5);
-                    }
-
-                    if (_lowgroundspeed)
-                    {
-                        drawstring(HUDT.GS + _groundspeed.ToString("0.0") + speedunit, font, fontsize,
-                            (SolidBrush) Brushes.Red, 1, scrollbg.Bottom + fontsize + 2 + 10);
-                    }
-                    else
-                    {
-                        drawstring(HUDT.GS + _groundspeed.ToString("0.0") + speedunit, font, fontsize, _whiteBrush,
-                            1, scrollbg.Bottom + fontsize + 2 + 10);
-                    }
+                    DrawBottomText("airspeed");
+                    DrawBottomText("groundspeed");
                 }
 
                 //drawstring(e,, new Font("Arial", fontsize + 2), whiteBrush, 1, scrollbg.Bottom + fontsize + 2 + 10);
@@ -2705,40 +2686,8 @@ namespace MissionPlanner.Controls
                         scrollbg.Left + 10, -9);
                     graphicsObject.ResetTransform();
 
-                    // mode and wp dist and wp
-                    if (_modechanged.AddSeconds(2) > datetime)
-                    {
-                        drawstring(_mode, font, fontsize, _redBrush, scrollbg.Left - 30,
-                            scrollbg.Bottom + 5);
-                    }
-                    else
-                    {
-                        drawstring(_mode, font, fontsize, _whiteBrush, scrollbg.Left - 30,
-                            scrollbg.Bottom + 5);
-                    }
-
-                    var newdist = _disttowp;
-                    var newdistunit = distunit;
-                    if (newdist >= 1000)
-                    {
-                        if (distunit == "m")
-                        {
-                            newdistunit = "k";
-                            newdist = (float)Math.Round(newdist / 1000.0, 1);
-                        }
-                        else
-                        {
-                            newdistunit = "mi";
-                            newdist = (float)Math.Round(newdist / 5280.0, 1);
-                        }
-                    }
-                    else
-                    {
-                        newdist = (int) newdist;
-                    }
-
-                    drawstring(newdist + newdistunit + ">" + _wpno, font, fontsize, _whiteBrush,
-                        scrollbg.Left - 30, scrollbg.Bottom + fontsize + 2 + 10);
+                    DrawBottomText("mode");
+                    DrawBottomText("distance");
                 }
 
                 if (displayconninfo)
@@ -2814,15 +2763,6 @@ namespace MissionPlanner.Controls
                 }
 
 
-                // Text line positions for all text at bottom of the screen
-                int yBotOffset = (fontsize >= 8) ? (fontsize / 3) : 2; // this replaces fontoffset for bottom lines
-                int yTextOffset = (fontsize + yBotOffset + 2); // creates a 25% font size space between multiple lines
-                int xPos = fontsize; // spaces text off left 1 character
-                Int32[] yPos = new Int32[] {this.Height - 2*yTextOffset - yBotOffset - 4,  //line upper
-                                  this.Height - yTextOffset - yBotOffset - 4 };            //line lower
-                
-                //Console.WriteLine("HUD Height " + this.Height + " fontsize " + fontsize + " offset " + yBotOffset + " ypos0: " + yPos[0] + " ypos1: " + yPos[1]);
-
                 // battery
                 if (batteryon)
                 {
@@ -2856,10 +2796,9 @@ namespace MissionPlanner.Controls
                         }
                     }
 
-                    int textIdx = 0;
-
                     if (displayicons)
                     {
+                        var yPos = BottomRows(fontsize);
                         var bottomsize = ((fontsize + 2) * 3) + fontoffset - 2;
                         DrawImage(icon, 3, this.Height - bottomsize, bottomsize / 2, bottomsize);
 
@@ -2872,33 +2811,19 @@ namespace MissionPlanner.Controls
                     else
                     {
 
-                        if (displayCellVoltage & (_batterycellcount != 0))
-                            drawstring(HUDT.Cell + " " + (_batterylevel / _batterycellcount).ToString("0.00v"), font, fontsize + 2, textcolor, xPos, yPos[1]);
-                        else if (_batterylevel2 > 0 && batteryon2)
-                        {
-                            text = HUDT.Bat + "2 " + _batterylevel2.ToString("0.00v") + " " + _current2.ToString("0.0 A") + " " +
-                                   (_batteryremaining2) + "%";
-
-                            drawstring(text, font, fontsize, textcolor, xPos, yPos[1]);
-                        } else {
-                            textIdx=1;
-                        }
-
-                       
-
-                        text = HUDT.Bat + "1 " + _batterylevel.ToString("0.00v") + " " + _current.ToString("0.0 A") + " " + (_batteryremaining) + "%";
-                        
-                        drawstring(text, font, fontsize, textcolor, xPos, yPos[textIdx]);
-
-
+                        DrawBottomText("battery2");
+                        DrawBottomText("battery");
                     }
                 }
 
                 // gps
-                if (displaygps)
+                if (displaygps && !displayicons)
                 {
-                    string gps = "";
-                    SolidBrush col = _whiteBrush;
+                    DrawBottomText("gps");
+                    DrawBottomText("gps2");
+                }
+                else if (displaygps)
+                {
                     Image icon = null;
 
                     int a = 0;
@@ -2906,84 +2831,50 @@ namespace MissionPlanner.Controls
                     {
                         if (_fix == 0)
                         {
-                            gps = (HUDT.GPS0);
-                            col = (SolidBrush)Brushes.Red;
-                            if (displayicons)
-                                icon = HUDT.nogps_wide;
+                            icon = HUDT.nogps_wide;
                         }
                         else if (_fix == 1)
                         {
-                            gps = (HUDT.GPS1);
-                            col = (SolidBrush)Brushes.Red; 
-                            if (displayicons)
-                                icon = HUDT.nofix_wide;
+                            icon = HUDT.nofix_wide;
                         }
                         else if (_fix == 2)
                         {
-                            gps = (HUDT.GPS2); 
-                            if (displayicons)
-                                icon = HUDT._2dfix_wide;
+                            icon = HUDT._2dfix_wide;
                         }
                         else if (_fix == 3)
                         {
-                            gps = (HUDT.GPS3);
-                            if (displayicons)
-                                icon = HUDT._3dfix_wide;
+                            icon = HUDT._3dfix_wide;
                         }
                         else if (_fix == 4)
                         {
-                            gps = (HUDT.GPS4); 
-                            if (displayicons)
-                                icon = HUDT._3ddgps_wide;
+                            icon = HUDT._3ddgps_wide;
                         }
                         else if (_fix == 5)
                         {
-                            gps = (HUDT.GPS5); 
-                            if (displayicons)
-                                icon = HUDT.rtkfloat_wide;
+                            icon = HUDT.rtkfloat_wide;
                         }
                         else if (_fix == 6)
                         {
-                            gps = (HUDT.GPS6); 
-                            if (displayicons)
-                                icon = HUDT.rtkfixed_wide;
+                            icon = HUDT.rtkfixed_wide;
                         }
                         else
                         {
-                            gps = _fix.ToString();
-                            if (displayicons)
-                                icon = HUDT.unknown;
+                            icon = HUDT.unknown;
                         }
 
-                        // gps2
-                        if (a == 1) gps = gps.Replace("GPS:", "GPS2:");
                         // if nogps dont display
                         if (a >= 1 && _fix == 0)
                             continue;
 
+                        //this position calculation is ugly but seems to work even when resizing the HUD
+                        var hor_pos = 0;
+                        if (a == 0 && _gpsfix2 == 0) hor_pos = this.Width - (((fontsize + 8) * 3)) - 3;
+                        else hor_pos = this.Width - (((fontsize + 8) * 3) * 2) - 5;
 
-                        int textIdx = (a == 0 && _gpsfix2 > 0) ? 0 : 1;
+                        if (a == 1) hor_pos = this.Width - (((fontsize + 8) * 3)) - 3;
 
-
-                        //If displayicons is true then we display image icons instead of text on GPS staus
-                        if (displayicons)
-                        {
-                            //this position calculation is ugly but seems to work even when resizing the HUD
-                            var hor_pos = 0;
-                            if (a == 0 && _gpsfix2 == 0) hor_pos = this.Width - (((fontsize + 8) * 3)) - 3;
-                            else hor_pos = this.Width - (((fontsize + 8) * 3) * 2) - 5;
-
-                            if (a == 1) hor_pos = this.Width - (((fontsize + 8) * 3)) - 3;
-
-                            //DrawImage(icon, hor_pos, this.Height - ((fontsize + 2) * 3) - fontoffset + 2, (fontsize + 8) * 3, fontsize + 8);
-                            DrawImage(icon, hor_pos, this.Height - (fontsize + 13), (fontsize + 8) * 3, fontsize + 8);
-
-                        }
-                        else
-                        {
-
-                            drawstring(gps, font, fontsize, col, this.Width - 13 * fontsize, yPos[textIdx]);
-                        }
+                        //DrawImage(icon, hor_pos, this.Height - ((fontsize + 2) * 3) - fontoffset + 2, (fontsize + 8) * 3, fontsize + 8);
+                        DrawImage(icon, hor_pos, this.Height - (fontsize + 13), (fontsize + 8) * 3, fontsize + 8);
 
                         a++;
                     }
@@ -3055,60 +2946,8 @@ namespace MissionPlanner.Controls
                     armedtimer = DateTime.Now;
                 }
 
-                if (status == false) // not armed
-                {
-                    //if ((armedtimer.AddSeconds(8) > DateTime.Now))
-                    {
-
-                        var size = calcsize(HUDT.DISARMED, fontsize + 10, (SolidBrush)Brushes.Red);
-
-                        drawstring(HUDT.DISARMED, font, fontsize + 10, (SolidBrush) Brushes.Red, size.Width/ -2/* - 85*/,
-                            halfheight / -3);
-                        statuslast = status;
-                    }
-                }
-                else if (status == true) // armed
-                {
-                    if ((armedtimer.AddSeconds(8) > DateTime.Now))
-                    {
-                        var size = calcsize(HUDT.ARMED, fontsize + 20, (SolidBrush)Brushes.Red);
-                        drawstring(HUDT.ARMED, font, fontsize + 20, (SolidBrush) Brushes.Red, size.Width / -2/* - 70*/,
-                            halfheight / -3);
-                        statuslast = status;
-                    }
-                }
-                
-                if (safetyactive)
-                {
-                    var size = calcsize(HUDT.SAFE, fontsize + 10, (SolidBrush)Brushes.Red);
-                    drawstring(HUDT.SAFE, font, fontsize + 10, (SolidBrush)Brushes.Red, size.Width / -2, halfheight / -6);
-                    statuslast = status;
-                }
-
-                if (failsafe == true)
-                {
-                    drawstring(HUDT.FAILSAFE, font, fontsize + 20, (SolidBrush) Brushes.Red, -85,
-                        halfheight / -HUDT.FailsafeH);
-                    statuslast = status;
-                }
-
-                if (message != null && message != "")
-                {
-                    Brush brush;
-                    if (messageSeverity <= MAVLink.MAV_SEVERITY.ERROR)
-                        brush = Brushes.Red;
-                    else if (messageSeverity <= MAVLink.MAV_SEVERITY.WARNING)
-                        brush = Brushes.Yellow;
-                    else
-                        brush = Brushes.White;
-
-                    var newfontsize = calcfontsize(message, font, fontsize + 10, (SolidBrush) brush, Width - 50 - 50);
-
-                    var size = calcsize(message, newfontsize, (SolidBrush) brush);
-
-                    drawstring(message, font, newfontsize, (SolidBrush) brush, size.Width / -2,
-                        halfheight / 3);
-                }
+                DrawWarnings(fontsize, halfheight);
+                statuslast = status;
 
                 graphicsObject.ResetTransform();
 
@@ -3122,7 +2961,7 @@ namespace MissionPlanner.Controls
                     }
                     else
                     {
-                        vibehitzone = new Rectangle(this.Width - 18 * fontsize, yPos[1], 40, fontsize * 2);
+                        vibehitzone = BottomTextZone("vibe");
                     }
 
                     if (vibex > 30 || vibey > 30 || vibez > 30)
@@ -3136,7 +2975,7 @@ namespace MissionPlanner.Controls
                             }
                             else
                             {
-                                drawstring("Vibe", font, fontsize + 2, (SolidBrush)Brushes.Red, vibehitzone.X, vibehitzone.Y);
+                                DrawBottomText("vibe");
                             }
                         }
                         else
@@ -3147,7 +2986,7 @@ namespace MissionPlanner.Controls
                             }
                             else
                             {
-                                drawstring("Vibe", font, fontsize + 2, (SolidBrush)Brushes.Orange, vibehitzone.X, vibehitzone.Y);
+                                DrawBottomText("vibe");
                             }
 
                         }
@@ -3160,13 +2999,14 @@ namespace MissionPlanner.Controls
                         }
                         else
                         {
-                            drawstring("Vibe", font, fontsize + 2, _whiteBrush, vibehitzone.X, vibehitzone.Y);
+                            DrawBottomText("vibe");
                         }
                     }
                 }
 
-                if (load == 100)
+                if (load == 100 && displayicons)
                     drawstring("CPU", font, fontsize + 2, _redBrush, vibehitzone.Right, vibehitzone.Y);
+                DrawBottomText("cpu");
 
                 if (displayekf)
                 {
@@ -3177,7 +3017,7 @@ namespace MissionPlanner.Controls
                     }
                     else
                     {
-                        ekfhitzone = new Rectangle(this.Width - 23 * fontsize,yPos[1], 40, fontsize * 2);
+                        ekfhitzone = BottomTextZone("ekf");
                     }
 
                     if (ekfstatus > 0.5)
@@ -3190,7 +3030,7 @@ namespace MissionPlanner.Controls
                             }
                             else
                             {
-                                drawstring("EKF", font, fontsize + 2, (SolidBrush)Brushes.Red, ekfhitzone.X, ekfhitzone.Y);
+                                DrawBottomText("ekf");
                             }
                         }
                         else
@@ -3201,7 +3041,7 @@ namespace MissionPlanner.Controls
                             }
                             else
                             {
-                                drawstring("EKF", font, fontsize + 2, (SolidBrush)Brushes.Orange, ekfhitzone.X, ekfhitzone.Y);
+                                DrawBottomText("ekf");
                             }
                         }
                     }
@@ -3213,7 +3053,7 @@ namespace MissionPlanner.Controls
                         }
                         else
                         {
-                            drawstring("EKF", font, fontsize + 2, _whiteBrush, ekfhitzone.X, ekfhitzone.Y);
+                            DrawBottomText("ekf");
                         }
                     }
                 }
@@ -3227,11 +3067,7 @@ namespace MissionPlanner.Controls
                     }
                     else
                     {
-                        int x = this.Width - 24 * fontsize;
-                        if (!prearmstatus) x -= 2 * fontsize;
-                        // Estimate the width of the string for the hit zone
-                        int width = TextRenderer.MeasureText(prearmstatus ? HUDT.ReadyToArm : HUDT.NotReadyToArm, new Font(HUDT.Font, fontsize + 2)).Width;
-                        prearmhitzone = new Rectangle(x, yPos[0] - 4, width, fontsize * 2);
+                        prearmhitzone = BottomTextZone("prearm");
                     }
 
                     if (prearmstatus)
@@ -3242,7 +3078,7 @@ namespace MissionPlanner.Controls
                         }
                         else
                         {
-                            drawstring(HUDT.ReadyToArm, font, fontsize + 2, _whiteBrush, prearmhitzone.X, prearmhitzone.Y);
+                            DrawBottomText("prearm");
                         }
                     }
                     else
@@ -3253,7 +3089,7 @@ namespace MissionPlanner.Controls
                         }
                         else
                         {
-                            drawstring(HUDT.NotReadyToArm, font, fontsize + 2, (SolidBrush)Brushes.Red, prearmhitzone.X, prearmhitzone.Y);
+                            DrawBottomText("prearm");
                         }
                     }
                 }
@@ -3343,6 +3179,253 @@ namespace MissionPlanner.Controls
 
         private float _load;
 
+        /// <summary>
+        /// drawstring draws a text this much higher than the size it is given.
+        /// </summary>
+        const int LetterExtra = 5;
+        const string WidestBattery = "1 88.88v 88.8 A 100%";
+
+        sealed class BottomText
+        {
+            public string Text;
+            public float Size;
+            public SolidBrush Brush;
+            public HudText Place;
+        }
+
+        readonly List<BottomText> bottomTexts = new List<BottomText>();
+        RectangleF[] bottomPlaces = new RectangleF[0];
+
+        void AddBottomText(string id, string text, string widest, float size, SolidBrush brush, float x, float y, bool right, int row)
+        {
+            bottomTexts.Add(new BottomText
+            {
+                Text = text,
+                Size = size,
+                Brush = brush,
+                Place = new HudText
+                {
+                    Id = id,
+                    Size = new SizeF(TextWidth(text, size), size + LetterExtra),
+                    Widest = TextWidth(widest, size),
+                    Today = new PointF(x, y),
+                    Right = right,
+                    Row = row
+                }
+            });
+        }
+
+        readonly Dictionary<Tuple<char, float>, float> letterWidths = new Dictionary<Tuple<char, float>, float>();
+
+        /// <summary>
+        /// The width that drawstring gives a text.
+        /// </summary>
+        float TextWidth(string text, float size)
+        {
+            float width = 0;
+            foreach (var letter in text ?? "")
+            {
+                var key = Tuple.Create(letter, size);
+                if (!letterWidths.TryGetValue(key, out var letterWidth))
+                {
+                    using (var path = new GraphicsPath())
+                    {
+                        path.AddString(letter.ToString(), font.FontFamily, 0, size + LetterExtra, new Point(0, 0),
+                            StringFormat.GenericTypographic);
+                        letterWidth = path.PointCount == 0 ? 0 : path.PathPoints.Max(p => p.X);
+                    }
+
+                    letterWidths[key] = letterWidth;
+                }
+
+                // as wide as a space at the least
+                width += (int) (Math.Max(letterWidth, this.Width / 150) + 2);
+            }
+
+            return width;
+        }
+
+        /// <summary>
+        /// Finds a place for each text below the speed and altitude scales, so that none lies over another.
+        /// With icons in place of the status texts, the four that are left stand where they always do.
+        /// </summary>
+        void PlaceBottomTexts(int fontsize)
+        {
+            var red = (SolidBrush) Brushes.Red;
+            var rows = BottomRows(fontsize);
+            float upper = rows[0], lower = rows[1];
+            float scales = this.Height / 2 - this.Height / 2 / 2 + this.Height / 2;
+            float besideAltitude = this.Width - this.Width / 10 - 30;
+
+            bottomTexts.Clear();
+            if (!displayicons)
+            {
+                if (displaygps)
+                {
+                    bool two = _gpsfix2 > 0;
+                    var widestGps = Enumerable.Range(0, 7).Select(fix => GpsText(fix)).OrderBy(t => TextWidth(t, fontsize)).Last();
+                    AddBottomText("gps", GpsText(_gpsfix), widestGps, fontsize, _gpsfix < 2 ? red : _whiteBrush,
+                        this.Width - 13 * fontsize, two ? upper : lower, true, two ? 1 : 0);
+                    if (two)
+                        AddBottomText("gps2", GpsText(_gpsfix2).Replace("GPS:", "GPS2:"), widestGps.Replace("GPS:", "GPS2:"), fontsize,
+                            _gpsfix2 < 2 ? red : _whiteBrush, this.Width - 13 * fontsize, lower, true, 0);
+                }
+
+                if (displayvibe)
+                    AddBottomText("vibe", "Vibe", "", fontsize + 2, LevelBrush(Math.Max(vibex, Math.Max(vibey, vibez)), 30, 60),
+                        this.Width - 18 * fontsize, lower, true, 0);
+                if (displayekf)
+                    AddBottomText("ekf", "EKF", "", fontsize + 2, LevelBrush(ekfstatus, 0.5f, 0.8f),
+                        this.Width - 23 * fontsize, lower, true, 0);
+                if (load == 100)
+                    AddBottomText("cpu", "CPU", "", fontsize + 2, _redBrush, this.Width - 18 * fontsize + 40, lower, true, 0);
+
+                if (batteryon)
+                {
+                    var brush = criticalvoltagealert ? _redBrush : lowvoltagealert ? _orangeBrush : _whiteBrush;
+                    bool two = true;
+                    if (displayCellVoltage && _batterycellcount != 0)
+                        AddBottomText("battery2", HUDT.Cell + " " + (_batterylevel / _batterycellcount).ToString("0.00v"),
+                            "", fontsize + 2, brush, fontsize, lower, false, 1);
+                    else if (_batterylevel2 > 0 && batteryon2)
+                        AddBottomText("battery2", HUDT.Bat + "2 " + _batterylevel2.ToString("0.00v") + " " +
+                            _current2.ToString("0.0 A") + " " + _batteryremaining2 + "%", HUDT.Bat + WidestBattery, fontsize, brush, fontsize, lower, false, 1);
+                    else
+                        two = false;
+                    AddBottomText("battery", HUDT.Bat + "1 " + _batterylevel.ToString("0.00v") + " " +
+                        _current.ToString("0.0 A") + " " + _batteryremaining + "%", HUDT.Bat + WidestBattery, fontsize, brush, fontsize,
+                        two ? upper : lower, false, 1);
+                }
+
+                if (displayprearm && status == false)
+                    AddBottomText("prearm", prearmstatus ? HUDT.ReadyToArm : HUDT.NotReadyToArm, "", fontsize + 2,
+                        prearmstatus ? _whiteBrush : red, this.Width - (prearmstatus ? 24 : 26) * fontsize, upper - 4, true, 1);
+            }
+
+            if (displayspeed)
+            {
+                AddBottomText("airspeed", HUDT.AS + _airspeed.ToString("0.0") + speedunit, HUDT.AS + "88.8" + speedunit, fontsize,
+                    _lowairspeed ? red : _whiteBrush, 1, scales + 5, false, 2);
+                AddBottomText("groundspeed", HUDT.GS + _groundspeed.ToString("0.0") + speedunit, HUDT.GS + "88.8" + speedunit, fontsize,
+                    _lowgroundspeed ? red : _whiteBrush, 1, scales + fontsize + 12, false, 2);
+            }
+
+            if (displayalt)
+            {
+                AddBottomText("mode", _mode, "QAUTOTUNE", fontsize, _modechanged.AddSeconds(2) > datetime ? _redBrush : _whiteBrush,
+                    besideAltitude, scales + 5, true, 2);
+
+                var dist = _disttowp;
+                var unit = distunit;
+                if (dist >= 1000)
+                {
+                    unit = distunit == "m" ? "k" : "mi";
+                    dist = (float) Math.Round(dist / (distunit == "m" ? 1000.0 : 5280.0), 1);
+                }
+                else
+                {
+                    dist = (int) dist;
+                }
+
+                AddBottomText("distance", dist + unit + ">" + _wpno, "888" + unit + ">88", fontsize, _whiteBrush, besideAltitude,
+                    scales + fontsize + 12, true, 2);
+            }
+
+            var places = bottomTexts.Select(t => t.Place).ToList();
+            if (displayicons || places.Count == 0)
+            {
+                bottomPlaces = places.Select(t => new RectangleF(t.Today, t.Size)).ToArray();
+                return;
+            }
+
+            // No text gets a size below 6.
+            var factor = HudTextLayout.Place(places, this.Width, scales, this.Height,
+                (6f + LetterExtra) / (fontsize + LetterExtra), out bottomPlaces);
+            foreach (var text in bottomTexts)
+                text.Size = (text.Size + LetterExtra) * factor - LetterExtra;
+        }
+
+        /// <summary>
+        /// The tops of the two rows at the bottom, the upper one first.
+        /// </summary>
+        int[] BottomRows(int fontsize)
+        {
+            int gap = (fontsize >= 8) ? (fontsize / 3) : 2;
+            int line = fontsize + gap + 2;
+            return new[] { this.Height - 2 * line - gap - 4, this.Height - line - gap - 4 };
+        }
+
+        static string GpsText(float fix)
+        {
+            switch ((int) fix)
+            {
+                case 0: return HUDT.GPS0;
+                case 1: return HUDT.GPS1;
+                case 2: return HUDT.GPS2;
+                case 3: return HUDT.GPS3;
+                case 4: return HUDT.GPS4;
+                case 5: return HUDT.GPS5;
+                case 6: return HUDT.GPS6;
+                default: return fix.ToString();
+            }
+        }
+
+        SolidBrush LevelBrush(float value, float orange, float red)
+        {
+            return value > red ? (SolidBrush) Brushes.Red : value > orange ? (SolidBrush) Brushes.Orange : _whiteBrush;
+        }
+
+        void DrawBottomText(string id)
+        {
+            var i = bottomTexts.FindIndex(t => t.Place.Id == id);
+            if (i >= 0)
+                drawstring(bottomTexts[i].Text, font, bottomTexts[i].Size, bottomTexts[i].Brush, bottomPlaces[i].X, bottomPlaces[i].Y);
+        }
+
+        Rectangle BottomTextZone(string id)
+        {
+            var i = bottomTexts.FindIndex(t => t.Place.Id == id);
+            return i < 0 ? Rectangle.Empty : Rectangle.Round(bottomPlaces[i]);
+        }
+
+        /// <summary>
+        /// Draws the armed state, SAFE, FAILSAFE and the message under one another, around the HUD's middle.
+        /// </summary>
+        void DrawWarnings(int fontsize, int halfheight)
+        {
+            var texts = new List<string>();
+            var sizes = new List<float>();
+            var brushes = new List<SolidBrush>();
+            var wanted = new List<float>();
+            Action<string, float, Brush, float> add = (text, size, brush, top) =>
+            {
+                texts.Add(text);
+                sizes.Add(size);
+                brushes.Add((SolidBrush) brush);
+                wanted.Add(top);
+            };
+
+            if (!status)
+                add(HUDT.DISARMED, HudTextLayout.ArmedSize(fontsize, false), Brushes.Red, halfheight / -3);
+            else if (armedtimer.AddSeconds(8) > DateTime.Now)
+                add(HUDT.ARMED, HudTextLayout.ArmedSize(fontsize, true), Brushes.Red, halfheight / -3);
+            if (safetyactive)
+                add(HUDT.SAFE, HudTextLayout.ArmedSize(fontsize, false), Brushes.Red, halfheight / -6);
+            if (failsafe)
+                add(HUDT.FAILSAFE, HudTextLayout.FailsafeSize(fontsize), Brushes.Red, halfheight / -HUDT.FailsafeH);
+            if (!string.IsNullOrEmpty(message))
+            {
+                var brush = messageSeverity <= MAVLink.MAV_SEVERITY.ERROR ? Brushes.Red
+                    : messageSeverity <= MAVLink.MAV_SEVERITY.WARNING ? Brushes.Yellow : Brushes.White;
+                add(message, calcfontsize(message, font, HudTextLayout.ArmedSize(fontsize, false), (SolidBrush) brush, Width - 50 - 50),
+                    brush, halfheight / 3);
+            }
+
+            var tops = HudTextLayout.Stack(wanted.ToArray(), sizes.Select(size => size + LetterExtra).ToArray());
+            for (var i = 0; i < texts.Count; i++)
+                drawstring(texts[i], font, sizes[i], brushes[i], TextWidth(texts[i], sizes[i]) / -2, tops[i]);
+        }
+
         float calcfontsize(string text, Font font, float fontsize, SolidBrush brush, int targetwidth)
         {
             if (text == null)
@@ -3367,29 +3450,6 @@ namespace MissionPlanner.Controls
                 return calcfontsize(text, font, fontsize - 1, brush, targetwidth);
 
             return fontsize;
-        }
-
-        Size calcsize(string text, float fontsize, SolidBrush brush)
-        {
-            if (text == null)
-                return new Size(0, 0);
-            float size = 0;
-            foreach (char cha in text)
-            {
-                int charno = (int)cha;
-                int charid = charno ^ (int)(fontsize * 1000) ^ brush.Color.ToArgb();
-
-                if (!charDict.ContainsKey(charid))
-                {
-                    size += fontsize;
-                }
-                else
-                {
-                    size += charDict[charid].width;
-                }
-            }
-
-            return new Size((int)size, (int)fontsize);
         }
 
         int NextPowerOf2(int n)

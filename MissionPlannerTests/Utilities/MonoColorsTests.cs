@@ -18,13 +18,19 @@ namespace MissionPlannerTests.Utilities
             return unchecked((uint) color.ToArgb());
         }
 
+        // By its name, since Mission Planner has a SystemColors of its own beside the system's.
+        static uint Argb(string system)
+        {
+            return Argb(Color.FromName(system));
+        }
+
         [TestMethod]
         public void OnlyMonoTakesThem()
         {
-            var before = Argb(SystemColors.Control);
+            var before = Argb("Control");
             Assert.AreEqual(Mono, MonoColors.Apply());
             if (!Mono)
-                Assert.AreEqual(before, Argb(SystemColors.Control));
+                Assert.AreEqual(before, Argb("Control"));
         }
 
         [TestMethod]
@@ -32,10 +38,10 @@ namespace MissionPlannerTests.Utilities
         {
             if (!MonoColors.Apply())
                 Assert.Inconclusive("not under Mono");
-            Assert.AreEqual(0xFF33363Au, Argb(SystemColors.Control));
-            Assert.AreEqual(0xFFF0F0F0u, Argb(SystemColors.ControlText));
-            Assert.AreEqual(0xFF26282Au, Argb(SystemColors.Window));
-            Assert.AreEqual(0xFFF0F0F0u, Argb(SystemColors.WindowText));
+            Assert.AreEqual(0xFF33363Au, Argb("Control"));
+            Assert.AreEqual(0xFFF0F0F0u, Argb("ControlText"));
+            Assert.AreEqual(0xFF26282Au, Argb("Window"));
+            Assert.AreEqual(0xFFF0F0F0u, Argb("WindowText"));
         }
 
         [TestMethod]
@@ -45,10 +51,9 @@ namespace MissionPlannerTests.Utilities
                 Assert.Inconclusive("not under Mono");
             foreach (var edge in new[]
             {
-                SystemColors.ControlLight, SystemColors.ControlDark, SystemColors.ControlDarkDark,
-                SystemColors.ButtonHighlight, SystemColors.ButtonShadow, SystemColors.WindowFrame
+                "ControlLight", "ControlDark", "ControlDarkDark", "ButtonHighlight", "ButtonShadow", "WindowFrame"
             })
-                Assert.AreEqual(0xFF5F646Bu, Argb(edge), edge.Name);
+                Assert.AreEqual(0xFF5F646Bu, Argb(edge), edge);
         }
 
         [TestMethod]
@@ -64,9 +69,9 @@ namespace MissionPlannerTests.Utilities
         public void TwiceIsTheSame()
         {
             var first = MonoColors.Apply();
-            var control = Argb(SystemColors.Control);
+            var control = Argb("Control");
             Assert.AreEqual(first, MonoColors.Apply());
-            Assert.AreEqual(control, Argb(SystemColors.Control));
+            Assert.AreEqual(control, Argb("Control"));
         }
     }
 }
