@@ -1079,7 +1079,11 @@ namespace MissionPlanner.Controls
 
             lastinvalidate = DateTime.Now;
 
-            base.Invalidate();
+            // Each camera frame asks for a repaint from GStreamer's thread. Under Mono,
+            // a control asked off the UI thread can stop repainting for good: Mono
+            // marks it as waiting to be painted after the UI thread has taken it from
+            // the paint queue, and then ignores every later request. So the UI thread asks.
+            this.BeginInvokeIfRequired(() => base.Invalidate());
         }
 
         /// <summary>
