@@ -928,6 +928,7 @@ namespace MissionPlanner.GCSViews
             this.CMB_setwp.FormattingEnabled = true;
             this.CMB_setwp.Items.AddRange(new object[] {
             resources.GetString("CMB_setwp.Items")});
+            this.CMB_setwp.DropDownWidth = 150;
             this.CMB_setwp.Name = "CMB_setwp";
             this.CMB_setwp.Click += new System.EventHandler(this.CMB_setwp_Click);
             // 
@@ -1009,6 +1010,7 @@ namespace MissionPlanner.GCSViews
             this.CMB_mountmode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.CMB_mountmode.DropDownWidth = 150;
             this.CMB_mountmode.FormattingEnabled = true;
+            this.CMB_mountmode.DropDownWidth = 150;
             this.CMB_mountmode.Name = "CMB_mountmode";
             // 
             // BUT_quickrtl

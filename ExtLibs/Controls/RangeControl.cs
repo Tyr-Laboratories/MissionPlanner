@@ -23,6 +23,7 @@ namespace MissionPlanner.Controls
         }
 
         public string DescriptionText;
+        private int descriptionHeight = 39;
 
         public string LabelText;
 
@@ -136,6 +137,13 @@ namespace MissionPlanner.Controls
             Name = param;
             Increment = increment;
             DescriptionText = Desc;
+            // a long one gets the lines that it needs, and what is below it moves down
+            int needed = TextRenderer.MeasureText(Desc, this.Font).Height;
+            if (needed > descriptionHeight)
+            {
+                this.Height += needed - descriptionHeight;
+                descriptionHeight = needed;
+            }
             LabelText = Label;
             MinRange = minrange;
             MaxRange = maxrange;
@@ -165,7 +173,7 @@ namespace MissionPlanner.Controls
             e.Graphics.DrawString(LabelText, FontLabel, new SolidBrush(this.Parent.ForeColor), 3, 0);
 
             e.Graphics.DrawString(DescriptionText, this.Font, new SolidBrush(this.Parent.ForeColor),
-                new RectangleF(3, 15, this.Width, 39));
+                new RectangleF(3, 15, this.Width, descriptionHeight));
             /*
             e.Graphics.DrawString(LBL_min, this.Font, new SolidBrush(this.Parent.ForeColor),
                 new RectangleF(trackBar1.Left, trackBar1.Bottom - this.Font.Height, 100, this.Font.Height));

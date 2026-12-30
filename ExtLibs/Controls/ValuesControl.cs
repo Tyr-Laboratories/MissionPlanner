@@ -21,9 +21,11 @@ namespace MissionPlanner.Controls
           get { return label1.Text; }
           set
           {
-              //label1.MaximumSize = new Size(this.Width - 30, 0);
               label1.Text = value;
-              //this.Height += label1.Height;
+              // a long one gets the lines that it needs
+              int needed = TextRenderer.MeasureText(value, label1.Font, new Size(label1.Width, 0), TextFormatFlags.WordBreak).Height;
+              if (needed > label1.Height)
+                  this.Height += needed - label1.Height;
           }
       }
       public ComboBox ComboBoxControl { get { return comboBox1; } set { comboBox1 = value; } }
