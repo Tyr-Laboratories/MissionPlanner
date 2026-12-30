@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text;
 using GMap.NET;
 using GMap.NET.CacheProviders;
-using GMap.NET.Internals;
 using GMap.NET.MapProviders;
 using GMap.NET.Projections;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -143,7 +142,7 @@ namespace MissionPlannerTests.Maps
             GMaps.Instance.MemoryCache.Clear();
             var map = MercatorProjection.Instance;
             var at = map.FromPixelToTileXY(map.FromLatLngToPixel(place, zoom));
-            var core = new Core {Provider = OfflineMaps.Instance, minZoom = 0, maxZoom = 24, fillEmptyTiles = true, Zoom = zoom};
+            var core = new GMap.NET.Internals.Core {Provider = OfflineMaps.Instance, minZoom = 0, maxZoom = 24, fillEmptyTiles = true, Zoom = zoom};
             core.OnMapSizeChanged(300, 300);
             core.OnMapOpen();
             core.Position = place;
