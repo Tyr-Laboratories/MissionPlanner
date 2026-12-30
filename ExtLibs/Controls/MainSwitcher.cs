@@ -111,6 +111,11 @@ namespace MissionPlanner.Controls
 
         public void ShowScreen(string name)
         {
+            WholePicture.Show(MainControl, () => ShowScreenNow(name));
+        }
+
+        private void ShowScreenNow(string name)
+        {
             if (current != null && current.Control != null)
             {
                 // hide current screen

@@ -434,6 +434,11 @@ namespace MissionPlanner.Controls.BackstageView
 
         public void ActivatePage(BackstageViewPage associatedPage)
         {
+            WholePicture.Show(this, () => ActivatePageNow(associatedPage));
+        }
+
+        private void ActivatePageNow(BackstageViewPage associatedPage)
+        {
             if (associatedPage == null)
             {
                 if (_activePage == null)

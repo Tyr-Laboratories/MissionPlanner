@@ -10,6 +10,8 @@ namespace MissionPlanner.Controls
         public ConnectionControl()
         {
             InitializeComponent();
+            // Under Mono the menu first draws its own buttons here, as the background of this. They are not to be seen.
+            DoubleBuffered = true;
             this.linkLabel1.Click += (sender, e) =>
             {
                 ShowLinkStats?.Invoke(this, EventArgs.Empty);
