@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner.Utilities;
 
@@ -54,6 +56,27 @@ namespace MissionPlannerTests.Utilities
                 "ControlLight", "ControlDark", "ControlDarkDark", "ButtonHighlight", "ButtonShadow", "WindowFrame"
             })
                 Assert.AreEqual(0xFF5F646Bu, Argb(edge), edge);
+        }
+
+        // How far apart two colours are in brightness, from 1 to 21, as the web's rule for readable text (WCAG) has it.
+        static double Contrast(Color a, Color b)
+        {
+            Func<Color, double> bright = c => new[] { c.R / 255.0, c.G / 255.0, c.B / 255.0 }
+                .Select(v => v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4))
+                .Zip(new[] { 0.2126, 0.7152, 0.0722 }, (v, share) => v * share).Sum();
+            var both = new[] { bright(a), bright(b) }.OrderBy(v => v).ToArray();
+            return (both[1] + 0.05) / (both[0] + 0.05);
+        }
+
+        [TestMethod]
+        public void AMenusTextCanBeReadUnderTheMouseToo()
+        {
+            if (!MonoColors.Apply())
+                Assert.Inconclusive("not under Mono");
+            var colours = ((ToolStripProfessionalRenderer) ToolStripManager.Renderer).ColorTable;
+            foreach (var back in new[] { colours.ToolStripDropDownBackground, colours.ImageMarginGradientEnd,
+                colours.MenuItemSelected, colours.MenuItemSelectedGradientBegin, colours.MenuItemSelectedGradientEnd })
+                Assert.IsTrue(Contrast(Color.FromName("MenuText"), back) >= 4.5, back + ": " + Contrast(Color.FromName("MenuText"), back));
         }
 
         [TestMethod]

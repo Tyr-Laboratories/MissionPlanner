@@ -61,8 +61,8 @@ namespace MissionPlanner.Controls
         /// </summary>
         public static float Place(IList<HudText> texts, RectangleF area, float smallest, out RectangleF[] places)
         {
-            places = texts.Select(t => new RectangleF(t.Today, t.Size)).ToArray();
-            var rooms = texts.Select(t => new RectangleF(t.Today, new SizeF(t.Room, t.Size.Height))).ToArray();
+            places = texts.Select(t => Today(t, t.Size.Width, area)).ToArray();
+            var rooms = texts.Select(t => Today(t, t.Room, area)).ToArray();
             if (rooms.All(area.Contains) && AreApart(rooms))
                 return 1;
 
@@ -73,6 +73,13 @@ namespace MissionPlanner.Controls
                 if (height <= area.Height || factor <= smallest)
                     return factor;
             }
+        }
+
+        // Where a text stands today. One at the right that is too long for there moves left, to stay inside.
+        static RectangleF Today(HudText text, float width, RectangleF area)
+        {
+            var x = text.Right ? Math.Min(text.Today.X, area.Right - width) : text.Today.X;
+            return new RectangleF(x, text.Today.Y, width, text.Size.Height);
         }
 
         /// <summary>
@@ -115,6 +122,24 @@ namespace MissionPlanner.Controls
             for (var i = 0; i < texts.Count; i++)
                 places[i].Y = area.Bottom - heights.Take(rows[i] + 1).Sum();
             return heights.Sum();
+        }
+
+        /// <summary>
+        /// Breaks a text at its spaces into lines that fit the width.
+        /// </summary>
+        public static string[] Lines(string text, float width, Func<string, float> measure)
+        {
+            var lines = new List<string>();
+            foreach (var word in text.Split(' '))
+            {
+                var longer = lines.Count == 0 ? word : lines[lines.Count - 1] + " " + word;
+                if (lines.Count > 0 && measure(longer) <= width)
+                    lines[lines.Count - 1] = longer;
+                else
+                    lines.Add(word);
+            }
+
+            return lines.ToArray();
         }
 
         static bool AreApart(RectangleF[] places)

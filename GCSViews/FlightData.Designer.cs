@@ -1008,7 +1008,6 @@ namespace MissionPlanner.GCSViews
             // 
             resources.ApplyResources(this.CMB_mountmode, "CMB_mountmode");
             this.CMB_mountmode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.CMB_mountmode.DropDownWidth = 150;
             this.CMB_mountmode.FormattingEnabled = true;
             this.CMB_mountmode.DropDownWidth = 150;
             this.CMB_mountmode.Name = "CMB_mountmode";

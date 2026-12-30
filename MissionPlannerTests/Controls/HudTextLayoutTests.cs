@@ -193,6 +193,63 @@ namespace MissionPlannerTests.Controls
             Assert.AreEqual(295f, places[7].Right);
         }
 
+        // A HUD of 1300 x 975, as HUD.cs measures and places its texts there.
+        static List<HudText> Large(string mode)
+        {
+            Func<string, string, string, float, float, float, bool, int, HudText> text = (id, value, widest, size, x, y, right, row) =>
+                new HudText
+                {
+                    Id = id, Size = new SizeF(value.Length * ((size + 5) * 0.55f + 2), size + 5),
+                    Widest = widest.Length * ((size + 5) * 0.55f + 2), Today = new PointF(x, y), Right = right, Row = row
+                };
+            return new List<HudText>
+            {
+                text("gps", "GPS: 3D Fix", "GPS: rtk Fixed", 32, 1300 - 13 * 32, 917, true, 0),
+                text("vibe", "Vibe", "", 34, 1300 - 18 * 32, 917, true, 0),
+                text("ekf", "EKF", "", 34, 1300 - 23 * 32, 917, true, 0),
+                text("battery", "Bat1 52.71v 0.4 A 84%", "Bat1 88.88v 88.8 A 100%", 32, 32, 917, false, 1),
+                text("prearm", "Ready to Arm", "Not Ready to Arm", 34, 1300 - 24 * 32, 869, true, 1),
+                text("airspeed", "AS 20.1m/s", "AS 88.8m/s", 32, 1, 736, false, 3),
+                text("groundspeed", "GS 21.4m/s", "GS 88.8m/s", 32, 1, 775, false, 2),
+                text("mode", mode, "QAUTOTUNE", 32, 1140, 736, true, 3),
+                text("distance", "120m>4", "888m>88", 32, 1140, 775, true, 2)
+            };
+        }
+
+        [TestMethod]
+        public void ALargeHudKeepsTodaysPlaces()
+        {
+            var texts = Large("Auto");
+            RectangleF[] places;
+            Assert.AreEqual(1f, HudTextLayout.Place(texts, new RectangleF(1, 730, 1296, 245), 0.3f, out places));
+            for (var i = 0; i < texts.Count; i++)
+                Assert.AreEqual(texts[i].Today, places[i].Location, texts[i].Id);
+        }
+
+        [TestMethod]
+        public void ALongTextAtTheRightOfALargeHudMovesInsideAlone()
+        {
+            var texts = Large("QAUTOTUNE");
+            RectangleF[] places;
+            HudTextLayout.Place(texts, new RectangleF(1, 730, 1296, 245), 0.3f, out places);
+            for (var i = 0; i < texts.Count; i++)
+                if (texts[i].Id == "mode")
+                    Assert.AreEqual(new PointF(1297 - texts[i].Size.Width, 736), places[i].Location);
+                else
+                    Assert.AreEqual(texts[i].Today, places[i].Location, texts[i].Id);
+        }
+
+        [TestMethod]
+        public void ALongMessageGetsMoreLines()
+        {
+            Func<string, float> width = text => text.Length * 8;
+            CollectionAssert.AreEqual(new[] { "PreArm: short" }, HudTextLayout.Lines("PreArm: short", 200, width));
+            CollectionAssert.AreEqual(new[] { "PreArm: Battery 1 low", "voltage failsafe is set", "too high" },
+                HudTextLayout.Lines("PreArm: Battery 1 low voltage failsafe is set too high", 190, width));
+            CollectionAssert.AreEqual(new[] { "Averyveryverylongwordwithoutaspace" },
+                HudTextLayout.Lines("Averyveryverylongwordwithoutaspace", 100, width));
+        }
+
         [TestMethod]
         public void AHudWithoutRoomStillHasEveryText()
         {

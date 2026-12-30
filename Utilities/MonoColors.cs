@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Linq;
 using System.Reflection;
+using System.Windows.Forms;
 using log4net;
 
 namespace MissionPlanner.Utilities
@@ -45,6 +46,7 @@ namespace MissionPlanner.Utilities
                 Set(table, Inside, KnownColor.Window, KnownColor.ScrollBar);
                 Set(table, 0x8A8D90, KnownColor.GrayText);
                 Set(table, 0x44484D, KnownColor.Info);
+                ToolStripManager.Renderer = new MenuRenderer();
                 return true;
             }
             catch (Exception ex)
@@ -52,6 +54,44 @@ namespace MissionPlanner.Utilities
                 log.Error("Mono's system colours stay as they are", ex);
                 return false;
             }
+        }
+
+        static Color Opaque(int rgb)
+        {
+            return Color.FromArgb(0xFF, Color.FromArgb(rgb));
+        }
+
+        /// <summary>
+        /// Mono's menus have colours of their own, a light one under the mouse and black arrows, on which the
+        /// light text and the dark menu cannot be seen.
+        /// </summary>
+        class MenuRenderer : ToolStripProfessionalRenderer
+        {
+            public MenuRenderer() : base(new MenuColors())
+            {
+                RoundedEdges = false;
+            }
+
+            protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+            {
+                e.ArrowColor = Opaque(Text);
+                base.OnRenderArrow(e);
+            }
+        }
+
+        class MenuColors : ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground => Opaque(Face);
+            public override Color ImageMarginGradientBegin => Opaque(Face);
+            public override Color ImageMarginGradientMiddle => Opaque(Face);
+            public override Color ImageMarginGradientEnd => Opaque(Face);
+            public override Color MenuBorder => Opaque(Edge);
+            public override Color MenuItemBorder => Opaque(Edge);
+            public override Color MenuItemSelected => Opaque(Edge);
+            public override Color MenuItemSelectedGradientBegin => Opaque(Edge);
+            public override Color MenuItemSelectedGradientEnd => Opaque(Edge);
+            public override Color SeparatorDark => Opaque(Edge);
+            public override Color SeparatorLight => Opaque(Face);
         }
 
         static void Set(int[] table, int rgb, params KnownColor[] colours)
