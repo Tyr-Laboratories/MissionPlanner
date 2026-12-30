@@ -67,8 +67,22 @@ namespace MissionPlanner.Controls
 
         public string AltSource { get; set; }
 
+        private bool _vertical;
+
+        /// <summary>
+        /// One number on each line. The list of systems is narrower then, so that a longitude such as
+        /// -122.1234567 fits beside it.
+        /// </summary>
         [System.ComponentModel.Browsable(true)]
-        public bool Vertical { get; set; }
+        public bool Vertical
+        {
+            get { return _vertical; }
+            set
+            {
+                _vertical = value;
+                CMB_coordsystem.Width = value ? 54 : 64;
+            }
+        }
 
         double _alt = 0;
         private string _unit = "m";
@@ -83,8 +97,6 @@ namespace MissionPlanner.Controls
 
         public Coords()
         {
-            Vertical = false;
-
             InitializeComponent();
             this.DoubleBuffered = true;
             CMB_coordsystem.DataSource = Enum.GetNames(typeof(CoordsSystems));
