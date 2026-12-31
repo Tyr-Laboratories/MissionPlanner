@@ -439,6 +439,23 @@ namespace MissionPlanner.Utilities
                 }
             }
 
+            public static void gst_object_unref(IntPtr gst_object)
+            {
+                switch (Backend)
+                {
+                    default:
+                    case BackendEnum.Windows:
+                        WinNativeMethods.gst_object_unref(gst_object);
+                        break;
+                    case BackendEnum.Linux:
+                        LinuxNativeMethods.gst_object_unref(gst_object);
+                        break;
+                    case BackendEnum.Android:
+                        AndroidNativeMethods.gst_object_unref(gst_object);
+                        break;
+                }
+            }
+
 
             public static bool gst_app_sink_is_eos(IntPtr appsink)
             {
@@ -689,6 +706,9 @@ namespace MissionPlanner.Utilities
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
 
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
+
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
 
@@ -844,6 +864,9 @@ namespace MissionPlanner.Utilities
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
+
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
 
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
@@ -1020,6 +1043,9 @@ namespace MissionPlanner.Utilities
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
+
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
 
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
@@ -1309,9 +1335,11 @@ namespace MissionPlanner.Utilities
             while (threadShouldRun && !stopped && !NativeMethods.gst_app_sink_is_eos(appsink))
             {
                 // An error or the end on the bus stops the run.
-                if (NativeMethods.gst_bus_timed_pop_filtered(bus, 0,
-                        (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS)) != IntPtr.Zero)
+                var message = NativeMethods.gst_bus_timed_pop_filtered(bus, 0,
+                    (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
+                if (message != IntPtr.Zero)
                 {
+                    NativeMethods.gst_mini_object_unref(message);
                     stopped = true;
                     break;
                 }
@@ -1328,7 +1356,6 @@ namespace MissionPlanner.Utilities
                         NativeMethods.gst_structure_get_int(caps_s, "width", out Width);
                         NativeMethods.gst_structure_get_int(caps_s, "height", out Height);
 
-                        var capsstring = NativeMethods.gst_caps_to_string(caps_s);
                         var buffer = NativeMethods.gst_sample_get_buffer(sample);
                         if (buffer != IntPtr.Zero)
                         {
@@ -1359,9 +1386,13 @@ namespace MissionPlanner.Utilities
                 }
             }
 
-            if (!NativeMethods.gst_app_sink_is_eos(appsink))
-                NativeMethods.gst_element_set_state(pipeline, GstState.GST_STATE_NULL);
-            NativeMethods.gst_buffer_unref(bus);
+            // Each run leaves nothing behind, since a stream that breaks starts one after the other. A pipeline that
+            // came to its end still has its threads and files until it is set to NULL.
+            NativeMethods.gst_element_set_state(pipeline, GstState.GST_STATE_NULL);
+            NativeMethods.gst_object_unref(bus);
+            if (appsink != IntPtr.Zero)
+                NativeMethods.gst_object_unref(appsink);
+            NativeMethods.gst_object_unref(pipeline);
 
             // cleanup
             _onNewImage?.Invoke(null, null);

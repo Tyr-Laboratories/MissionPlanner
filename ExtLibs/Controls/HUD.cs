@@ -3831,6 +3831,9 @@ namespace MissionPlanner.Controls
 
                 if (opengl)
                 {
+                    // each drawing ends with no context, and without one nothing is deleted
+                    MakeCurrent();
+
                     foreach (character texid in _texture)
                     {
                         if (texid != null && texid.gltextureid != 0)
@@ -3856,8 +3859,6 @@ namespace MissionPlanner.Controls
             {
                 if (opengl)
                 {
-                    MakeCurrent();
-
                     GL.MatrixMode(MatrixMode.Projection);
                     GL.LoadIdentity();
                     GL.Ortho(0, Width, Height, 0, -1, 1);
