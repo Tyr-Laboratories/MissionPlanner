@@ -111,6 +111,8 @@ namespace MissionPlanner.Controls
 
         public void ShowScreen(string name)
         {
+            // those of the page that closed before this one
+            ClosedWindows.Forget();
             WholePicture.Show(MainControl, () => ShowScreenNow(name));
         }
 
