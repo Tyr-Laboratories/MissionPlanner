@@ -45,6 +45,36 @@ namespace MissionPlanner.Controls
         /// </summary>
         public static void Show(Control control, Action change)
         {
+            Hold(control, change, () =>
+            {
+                // The server asks for the drawing of what has just been shown, and then for what that uncovers.
+                for (var i = 0; i < 2; i++)
+                {
+                    XSync(Display, false);
+                    Application.DoEvents();
+                }
+            });
+        }
+
+        /// <summary>
+        /// Runs <paramref name="change"/> and draws at once what it changed in <paramref name="control"/>, so that
+        /// the desktop redraws the screen once and not once for each control. No event is handled meanwhile.
+        /// </summary>
+        public static void Draw(Control control, Action change)
+        {
+            Hold(control, change, () => Update(control));
+        }
+
+        static void Update(Control control)
+        {
+            control.Update();
+            foreach (Control child in control.Controls)
+                if (child.Visible)
+                    Update(child);
+        }
+
+        static void Hold(Control control, Action change, Action draw)
+        {
             var form = control.FindForm();
             if (showing || Display == IntPtr.Zero || form == null || !form.IsHandleCreated || form.InvokeRequired)
             {
@@ -58,12 +88,7 @@ namespace MissionPlanner.Controls
             try
             {
                 change();
-                // The server asks for the drawing of what has just been shown, and then for what that uncovers.
-                for (var i = 0; i < 2; i++)
-                {
-                    XSync(Display, false);
-                    Application.DoEvents();
-                }
+                draw();
             }
             finally
             {

@@ -1392,12 +1392,18 @@ namespace GMap.NET.WindowsForms
         {
             if (GDI)
             {
-                var start = DateTime.Now;
-                var f = new GdiGraphics(e.Graphics);
-                doPaint(f);
-                var ts = (DateTime.Now - start);
+                // The map is put together in this program's memory and drawn as one picture. Drawn tile by tile, Mono
+                // sends each one to the X server by itself, and that keeps a small computer's graphics chip busy for
+                // so long that everything else on the screen waits.
+                if (backBuffer == null || backBuffer.Size != ClientSize)
+                {
+                    backBuffer?.Dispose();
+                    backBuffer = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppRgb);
+                }
 
-                //Console.WriteLine("map render {0}", ts.TotalSeconds);
+                using (var g = Graphics.FromImage(backBuffer))
+                    doPaint(new GdiGraphics(g));
+                e.Graphics.DrawImageUnscaled(backBuffer, 0, 0);
                 base.OnPaint(e);
                 return;
             }

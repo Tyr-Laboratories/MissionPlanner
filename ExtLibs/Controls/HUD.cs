@@ -1013,19 +1013,38 @@ namespace MissionPlanner.Controls
                     try
                     {
                         _bgimage = (Image) value;
+                        _bgimageage.Restart();
                     }
                     catch
                     {
                         _bgimage = null;
                     }
 
-                    this.Invalidate();
+                    AskForDrawing();
                 }
             }
             get { return _bgimage; }
         }
 
         private Image _bgimage;
+        // not the clock, which can be set back: values would then not be drawn after the pictures have stopped
+        private readonly System.Diagnostics.Stopwatch _bgimageage = new System.Diagnostics.Stopwatch();
+        private readonly AutoResetEvent _drawn = new AutoResetEvent(false);
+
+        private bool CameraPicturesCome => _bgimage != null && _bgimageage.ElapsedMilliseconds < 100;
+
+        /// <summary>
+        /// For another thread that is about to have something else drawn. While camera pictures come, it waits here
+        /// until one has just been drawn. Then there is the most time before the next one, which would be late if it
+        /// had to wait for that drawing.
+        /// </summary>
+        public void WaitForPicture()
+        {
+            if (!CameraPicturesCome)
+                return;
+            _drawn.Reset();
+            _drawn.WaitOne(100);
+        }
 
         // move these global as they rarely change - reduce GC
         private Font font = new Font(HUDT.Font, 10);
@@ -1068,6 +1087,13 @@ namespace MissionPlanner.Controls
         /// Override to prevent offscreen drawing the control - mono mac
         /// </summary>
         public new void Invalidate()
+        {
+            // While camera pictures come, a changed value is drawn with the next one, so that they keep their pace.
+            if (!CameraPicturesCome)
+                AskForDrawing();
+        }
+
+        void AskForDrawing()
         {
             if (HoldInvalidation)
                 return;
@@ -1346,6 +1372,8 @@ namespace MissionPlanner.Controls
             {
                 inOnPaint = false;
             }
+
+            _drawn.Set();
         }
 
         void Clear(Color color)
@@ -1491,11 +1519,11 @@ namespace MissionPlanner.Controls
                     _texture[textureno].bitmap = ResizeImage(img, 512, 512);
                 }
 
-                // generate the texture
-                if (_texture[textureno].gltextureid == 0)
-                {
-                    GL.GenTextures(1, out _texture[textureno].gltextureid);
-                }
+                // A new texture for every picture. The driver would wait to write to the last one until the graphics
+                // chip has finished with it, which on a Raspberry Pi 5 stops this thread for up to 70 ms.
+                if (_texture[textureno].gltextureid != 0)
+                    GL.DeleteTexture(_texture[textureno].gltextureid);
+                GL.GenTextures(1, out _texture[textureno].gltextureid);
 
                 GL.BindTexture(TextureTarget.Texture2D, _texture[textureno].gltextureid);
 
@@ -1504,19 +1532,8 @@ namespace MissionPlanner.Controls
                     ImageLockMode.ReadOnly,
                     System.Drawing.Imaging.PixelFormat.Format32bppArgb);
 
-                // create the texture type/dimensions
-                if (_texture[textureno].width != _texture[textureno].bitmap.Width)
-                {
-                    GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, data.Width, data.Height, 0,
-                        OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
-
-                    _texture[textureno].width = data.Width;
-                }
-                else
-                {
-                    GL.TexSubImage2D(TextureTarget.Texture2D, 0, 0, 0, data.Width, data.Height,
-                        OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
-                }
+                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, data.Width, data.Height, 0,
+                    OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
 
                 _texture[textureno].bitmap.UnlockBits(data);
 

@@ -4265,6 +4265,7 @@ namespace MissionPlanner.GCSViews
 
                         if (gMapControl1.Visible)
                         {
+                            hud1.WaitForPicture();
                             this.BeginInvokeIfRequired(()=>
                             {
                                 gMapControl1.Invalidate();
@@ -5413,9 +5414,10 @@ namespace MissionPlanner.GCSViews
                 if(Disposing)
                     return;
 
+                hud1.WaitForPicture();
                 this.BeginInvokeIfRequired(delegate
                 {
-                    updateBindingSourceWork();
+                    WholePicture.Draw(this, updateBindingSourceWork);
 
                     lock (updateBindingSourcelock)
                     {
