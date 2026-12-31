@@ -1286,7 +1286,8 @@ namespace MissionPlanner.Controls
             if (!started)
                 return;
 
-            if ((DateTime.Now - starttime).TotalMilliseconds < 30 && (_bgimage == null))
+            // a clock set back is no reason to wait
+            if (Math.Abs((DateTime.Now - starttime).TotalMilliseconds) < 30 && (_bgimage == null))
             {
                 //Console.WriteLine("ms "+(DateTime.Now - starttime).TotalMilliseconds);
                 //e.Graphics.DrawImageUnscaled(objBitmap, 0, 0);

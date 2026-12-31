@@ -5391,8 +5391,8 @@ namespace MissionPlanner.GCSViews
 
         private void updateBindingSource()
         {
-            //  run at 10 hz.
-            if (lastscreenupdate.AddMilliseconds(100) < DateTime.UtcNow)
+            //  run at 10 hz. A clock set back counts too, or the attitude would stand still until it catches up.
+            if (Math.Abs((DateTime.UtcNow - lastscreenupdate).TotalMilliseconds) > 100)
             {
                 lock (updateBindingSourcelock)
                 {
