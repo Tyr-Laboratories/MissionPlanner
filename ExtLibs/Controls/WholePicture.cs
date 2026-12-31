@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace MissionPlanner.Controls
@@ -45,6 +46,16 @@ namespace MissionPlanner.Controls
         /// </summary>
         public static void Show(Control control, Action change)
         {
+            var form = control.FindForm();
+            if (CanHold(form))
+            {
+                // The click is seen at once: what it changed already, such as the button it marks, has two of the
+                // screen's refreshes to get there.
+                Update(form);
+                XSync(Display, false);
+                Thread.Sleep(40);
+            }
+
             Hold(control, change, () =>
             {
                 // The server asks for the drawing of what has just been shown, and then for what that uncovers.
@@ -73,10 +84,15 @@ namespace MissionPlanner.Controls
                     Update(child);
         }
 
+        static bool CanHold(Form form)
+        {
+            return !showing && Display != IntPtr.Zero && form != null && form.IsHandleCreated && !form.InvokeRequired;
+        }
+
         static void Hold(Control control, Action change, Action draw)
         {
             var form = control.FindForm();
-            if (showing || Display == IntPtr.Zero || form == null || !form.IsHandleCreated || form.InvokeRequired)
+            if (!CanHold(form))
             {
                 change();
                 return;
