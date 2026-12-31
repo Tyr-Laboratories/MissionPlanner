@@ -103,8 +103,13 @@ namespace MissionPlanner.Controls
             Allow(window, false);
             try
             {
-                change();
-                draw();
+                // A page can open a box that waits for the user. The window does not wait with it, since its old
+                // picture has the attitude and the camera on it, and would look live.
+                using (new System.Threading.Timer(_ => Allow(window, true), null, 2000, Timeout.Infinite))
+                {
+                    change();
+                    draw();
+                }
             }
             finally
             {
