@@ -3818,6 +3818,10 @@ namespace MissionPlanner.Controls
 
             try
             {
+                // each drawing ends with no context, and without one no texture is deleted
+                if (opengl)
+                    MakeCurrent();
+
                 foreach (character texid in charDict.Values)
                 {
                     try
@@ -3831,9 +3835,6 @@ namespace MissionPlanner.Controls
 
                 if (opengl)
                 {
-                    // each drawing ends with no context, and without one nothing is deleted
-                    MakeCurrent();
-
                     foreach (character texid in _texture)
                     {
                         if (texid != null && texid.gltextureid != 0)

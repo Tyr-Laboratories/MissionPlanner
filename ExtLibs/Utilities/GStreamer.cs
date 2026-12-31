@@ -1325,8 +1325,10 @@ namespace MissionPlanner.Utilities
             if (appsink == IntPtr.Zero && running)
             {
                 /* Wait until error or EOS */
-                NativeMethods.gst_bus_timed_pop_filtered(bus, GST_CLOCK_TIME_NONE,
+                var message = NativeMethods.gst_bus_timed_pop_filtered(bus, GST_CLOCK_TIME_NONE,
                     (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
+                if (message != IntPtr.Zero)
+                    NativeMethods.gst_mini_object_unref(message);
                 stopped = true;
 
             }
