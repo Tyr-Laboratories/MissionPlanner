@@ -3394,7 +3394,9 @@ namespace MissionPlanner
                 {
                     if (image == null)
                     {
+                        var last = GCSViews.FlightData.myhud.bgimage;
                         GCSViews.FlightData.myhud.bgimage = null;
+                        last?.Dispose();
                         return;
                     }
 
