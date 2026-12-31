@@ -290,17 +290,21 @@ namespace MissionPlanner.Utilities
             System.Threading.ThreadPool.QueueUserWorkItem(track, param);
         }
 
-        static void track(object temp)
+        // one for all, since each keeps a timer for as long as the program runs
+        static readonly Lazy<HttpClient> client = new Lazy<HttpClient>(() =>
+        {
+            var one = new HttpClient {Timeout = TimeSpan.FromSeconds(30)};
+            one.DefaultRequestHeaders.Add("User-Agent", productName + " " + productVersion + " (" + Environment.OSVersion.VersionString + ")");
+            return one;
+        });
+
+        static async void track(object temp)
         {
             if (OptOut)
                 return;
 
             try
             {
-                var client = new HttpClient();
-                client.DefaultRequestHeaders.Add("User-Agent", productName + " " + productVersion + " (" + Environment.OSVersion.VersionString + ")");
-                client.Timeout = TimeSpan.FromSeconds(30);
-
                 string data = "";
 
                 List<KeyValuePair<string, string>> data1 = (List<KeyValuePair<string, string>>)temp;
@@ -321,7 +325,9 @@ namespace MissionPlanner.Utilities
 
                 log.Debug(data);
 
-                client.PostAsync(secureTrackingEndpoint, new StringContent(data));
+                using (await client.Value.PostAsync(secureTrackingEndpoint, new StringContent(data)))
+                {
+                }
             }
             catch { }
         }
