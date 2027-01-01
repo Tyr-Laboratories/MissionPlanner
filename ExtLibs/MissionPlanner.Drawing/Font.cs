@@ -68,6 +68,17 @@ namespace System.Drawing
         }
 
 
+        // as on Windows
+        public override bool Equals(object obj)
+        {
+            return obj is Font font && font.FontFamily.Name == FontFamily.Name && font.Size == Size && font.Style == Style && font.Unit == Unit;
+        }
+
+        public override int GetHashCode()
+        {
+            return (FontFamily.Name, Size, Style, Unit).GetHashCode();
+        }
+
         private static bool IsVerticalName(string familyName)
         {
             if (familyName != null && familyName.Length > 0)

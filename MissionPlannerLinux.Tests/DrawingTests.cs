@@ -91,6 +91,18 @@ r.r.r.r.r.r.".Replace("\r", ""), Pixels(picture));
             }
         }
 
+        // The forms keep the size of each letter by its font.
+        [TestMethod]
+        public void TwoFontsOfAKindAreEqual()
+        {
+            var font = new Font("Arial", 9, FontStyle.Bold);
+            var same = new Font(new FontFamily("Arial"), 9, FontStyle.Bold);
+            Assert.AreEqual(font, same);
+            Assert.AreEqual(font.GetHashCode(), same.GetHashCode());
+            foreach (var other in new[] { new Font("Arial", 9), new Font("Arial", 10, FontStyle.Bold), new Font("Ubuntu", 9, FontStyle.Bold), new Font("Arial", 9, FontStyle.Bold, GraphicsUnit.Pixel) })
+                Assert.AreNotEqual(font, other);
+        }
+
         // The HUD draws its letters so. Liberation Sans has its baseline at 0.905 of its size, as Arial does.
         [TestMethod]
         public void APathsTextHangsFromItsPoint()
