@@ -86,7 +86,7 @@ namespace MissionPlannerLinux.Tests
 
         public static void X(string arguments) => Run("xdotool", arguments);
 
-        public static string Window => Run("xdotool", "search --name \"^Mission Planner$\"").Split('\n').First();
+        public static string Window => Run("xdotool", "search --name \"^Mission Planner\"").Split('\n').First();
 
         // The middle of a control, as the mouse finds it.
         public static string Middle(System.Windows.Forms.Control control) => Ask(() =>

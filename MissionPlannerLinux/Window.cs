@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
+using MissionPlanner;
 using SkiaSharp;
 
 namespace MissionPlannerLinux
@@ -22,6 +23,7 @@ namespace MissionPlannerLinux
         GRBackendRenderTarget target;
         SKSurface surface;
         StdCursor pointer;
+        string title;
 
         public GRContext Chip { get; }
 
@@ -89,6 +91,7 @@ namespace MissionPlannerLinux
                 if (Ends)
                     Planner.End();
                 ShowPointer();
+                ShowTitle();
                 if (XplatUIMine.PaintPending || composer.Waits)
                     Draw();
                 // Skia keeps what it drew until 256 MB are full, and a small computer's chip has the computer's memory
@@ -123,6 +126,13 @@ namespace MissionPlannerLinux
                       throw new InvalidOperationException("Skia cannot draw into the window");
             Planner.SetScreen(size);
             XplatUIMine.PaintPending = true;
+        }
+
+        // The main form's, which names the version and the connected aircraft's firmware. Its own frame is not seen.
+        void ShowTitle()
+        {
+            if (MainV2.instance?.Text is { Length: > 0 } text && text != title)
+                Sdl.SDL_SetWindowTitle(window, title = text);
         }
 
         void Draw()

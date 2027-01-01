@@ -24,6 +24,18 @@ namespace MissionPlannerLinux.Tests
             App.Settle();
         }
 
+        // It names the version, and the connected aircraft's firmware.
+        [TestMethod]
+        public void TheWindowHasTheMainFormsTitle()
+        {
+            string Title() => App.Run("xdotool", "getwindowname " + App.Window).Trim();
+            var before = App.Ask(() => MainV2.instance.Text);
+            App.Wait(() => Title() == before, 5, Title());
+            App.Do(() => MainV2.instance.Text = before + " ArduPlane \u00e9");
+            App.Wait(() => Title() == before + " ArduPlane \u00e9", 5, Title());
+            App.Do(() => MainV2.instance.Text = before);
+        }
+
         [TestMethod]
         public void OpensMaximized()
         {

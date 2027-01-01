@@ -62,6 +62,9 @@ namespace MissionPlannerLinux
         public static extern void SDL_SetWindowMinimumSize(IntPtr window, int width, int height);
 
         [DllImport(Library)]
+        public static extern void SDL_SetWindowTitle(IntPtr window, [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
+
+        [DllImport(Library)]
         public static extern void SDL_DestroyWindow(IntPtr window);
 
         [DllImport(Library)]
