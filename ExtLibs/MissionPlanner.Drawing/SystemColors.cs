@@ -145,38 +145,44 @@ namespace System.Drawing
         public static Color WhiteSmoke { get; } = Color.FromArgb(unchecked((int) 0xFFF5F5F5));
         public static Color Yellow { get; } = Color.FromArgb(unchecked((int) 0xFFFFFF00));
         public static Color YellowGreen { get; } = Color.FromArgb(unchecked((int) 0xFF9ACD32));
-        public static Color ActiveBorder { get; } = Color.FromArgb(unchecked((int) 0xFFB4B4B4));
-        public static Color ActiveCaption { get; } = Color.FromArgb(unchecked((int) 0xFF99B4D1));
-        public static Color ActiveCaptionText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color AppWorkspace { get; } = Color.FromArgb(unchecked((int) 0xFFABABAB));
-        public static Color ButtonFace { get; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
-        public static Color ButtonHighlight { get; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
-        public static Color ButtonShadow { get; } = Color.FromArgb(unchecked((int) 0xFFA0A0A0));
-        public static Color Control { get; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
-        public static Color ControlLightLight { get; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
-        public static Color ControlLight { get; } = Color.FromArgb(unchecked((int) 0xFFE3E3E3));
-        public static Color ControlDark { get; } = Color.FromArgb(unchecked((int) 0xFFA0A0A0));
-        public static Color ControlDarkDark { get; } = Color.FromArgb(unchecked((int) 0xFF696969));
-        public static Color ControlText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color Desktop { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color GradientActiveCaption { get; } = Color.FromArgb(unchecked((int) 0xFFB9D1EA));
-        public static Color GradientInactiveCaption { get; } = Color.FromArgb(unchecked((int) 0xFFD7E4F2));
-        public static Color GrayText { get; } = Color.FromArgb(unchecked((int) 0xFF6D6D6D));
-        public static Color Highlight { get; } = Color.FromArgb(unchecked((int) 0xFF0078D7));
-        public static Color HighlightText { get; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
-        public static Color HotTrack { get; } = Color.FromArgb(unchecked((int) 0xFF0066CC));
-        public static Color InactiveCaption { get; } = Color.FromArgb(unchecked((int) 0xFFBFCDDB));
-        public static Color InactiveBorder { get; } = Color.FromArgb(unchecked((int) 0xFFF4F7FC));
-        public static Color InactiveCaptionText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color Info { get; } = Color.FromArgb(unchecked((int) 0xFFFFFFE1));
-        public static Color InfoText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color Menu { get; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
-        public static Color MenuBar { get; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
-        public static Color MenuHighlight { get; } = Color.FromArgb(unchecked((int) 0xFF3399FF));
-        public static Color MenuText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
-        public static Color ScrollBar { get; } = Color.FromArgb(unchecked((int) 0xFFC8C8C8));
-        public static Color Window { get; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
-        public static Color WindowFrame { get; } = Color.FromArgb(unchecked((int) 0xFF646464));
-        public static Color WindowText { get; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color ActiveBorder { get; private set; } = Color.FromArgb(unchecked((int) 0xFFB4B4B4));
+        public static Color ActiveCaption { get; private set; } = Color.FromArgb(unchecked((int) 0xFF99B4D1));
+        public static Color ActiveCaptionText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color AppWorkspace { get; private set; } = Color.FromArgb(unchecked((int) 0xFFABABAB));
+        public static Color ButtonFace { get; private set; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
+        public static Color ButtonHighlight { get; private set; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
+        public static Color ButtonShadow { get; private set; } = Color.FromArgb(unchecked((int) 0xFFA0A0A0));
+        public static Color Control { get; private set; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
+        public static Color ControlLightLight { get; private set; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
+        public static Color ControlLight { get; private set; } = Color.FromArgb(unchecked((int) 0xFFE3E3E3));
+        public static Color ControlDark { get; private set; } = Color.FromArgb(unchecked((int) 0xFFA0A0A0));
+        public static Color ControlDarkDark { get; private set; } = Color.FromArgb(unchecked((int) 0xFF696969));
+        public static Color ControlText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color Desktop { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color GradientActiveCaption { get; private set; } = Color.FromArgb(unchecked((int) 0xFFB9D1EA));
+        public static Color GradientInactiveCaption { get; private set; } = Color.FromArgb(unchecked((int) 0xFFD7E4F2));
+        public static Color GrayText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF6D6D6D));
+        public static Color Highlight { get; private set; } = Color.FromArgb(unchecked((int) 0xFF0078D7));
+        public static Color HighlightText { get; private set; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
+        public static Color HotTrack { get; private set; } = Color.FromArgb(unchecked((int) 0xFF0066CC));
+        public static Color InactiveCaption { get; private set; } = Color.FromArgb(unchecked((int) 0xFFBFCDDB));
+        public static Color InactiveBorder { get; private set; } = Color.FromArgb(unchecked((int) 0xFFF4F7FC));
+        public static Color InactiveCaptionText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color Info { get; private set; } = Color.FromArgb(unchecked((int) 0xFFFFFFE1));
+        public static Color InfoText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color Menu { get; private set; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
+        public static Color MenuBar { get; private set; } = Color.FromArgb(unchecked((int) 0xFFF0F0F0));
+        public static Color MenuHighlight { get; private set; } = Color.FromArgb(unchecked((int) 0xFF3399FF));
+        public static Color MenuText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+        public static Color ScrollBar { get; private set; } = Color.FromArgb(unchecked((int) 0xFFC8C8C8));
+        public static Color Window { get; private set; } = Color.FromArgb(unchecked((int) 0xFFFFFFFF));
+        public static Color WindowFrame { get; private set; } = Color.FromArgb(unchecked((int) 0xFF646464));
+        public static Color WindowText { get; private set; } = Color.FromArgb(unchecked((int) 0xFF000000));
+
+        /// <summary>
+        /// Changes one of the system's colours, ActiveBorder to WindowText. To be called before the first window, since the
+        /// forms keep pens and brushes of them.
+        /// </summary>
+        public static void Set(string name, Color color) => typeof(SystemColors).GetProperty(name).SetValue(null, color);
     }
 }

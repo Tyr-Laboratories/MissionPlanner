@@ -11,6 +11,8 @@ namespace System.Drawing
             return new Pen() {nativePen = new SKPaint() {Color = new SKColor(color)}, isSystemPen = true};
         }
 
+        private static Pen SystemPen(Color color) => SystemPen((uint) color.ToArgb());
+
         private static Pen _Transparent;
         public static Pen Transparent
         {
@@ -860,199 +862,199 @@ namespace System.Drawing
         private static Pen _ActiveBorder;
         public static Pen ActiveBorder
         {
-            get { return _ActiveBorder ?? (_ActiveBorder = SystemPen(0xFFB4B4B4)); }
+            get { return _ActiveBorder ?? (_ActiveBorder = SystemPen(SystemColors.ActiveBorder)); }
         }
 
         private static Pen _ActiveCaption;
         public static Pen ActiveCaption
         {
-            get { return _ActiveCaption ?? (_ActiveCaption = SystemPen(0xFF99B4D1)); }
+            get { return _ActiveCaption ?? (_ActiveCaption = SystemPen(SystemColors.ActiveCaption)); }
         }
 
         private static Pen _ActiveCaptionText;
         public static Pen ActiveCaptionText
         {
-            get { return _ActiveCaptionText ?? (_ActiveCaptionText = SystemPen(0xFF000000)); }
+            get { return _ActiveCaptionText ?? (_ActiveCaptionText = SystemPen(SystemColors.ActiveCaptionText)); }
         }
 
         private static Pen _AppWorkspace;
         public static Pen AppWorkspace
         {
-            get { return _AppWorkspace ?? (_AppWorkspace = SystemPen(0xFFABABAB)); }
+            get { return _AppWorkspace ?? (_AppWorkspace = SystemPen(SystemColors.AppWorkspace)); }
         }
 
         private static Pen _ButtonFace;
         public static Pen ButtonFace
         {
-            get { return _ButtonFace ?? (_ButtonFace = SystemPen(0xFFF0F0F0)); }
+            get { return _ButtonFace ?? (_ButtonFace = SystemPen(SystemColors.ButtonFace)); }
         }
 
         private static Pen _ButtonHighlight;
         public static Pen ButtonHighlight
         {
-            get { return _ButtonHighlight ?? (_ButtonHighlight = SystemPen(0xFFFFFFFF)); }
+            get { return _ButtonHighlight ?? (_ButtonHighlight = SystemPen(SystemColors.ButtonHighlight)); }
         }
 
         private static Pen _ButtonShadow;
         public static Pen ButtonShadow
         {
-            get { return _ButtonShadow ?? (_ButtonShadow = SystemPen(0xFFA0A0A0)); }
+            get { return _ButtonShadow ?? (_ButtonShadow = SystemPen(SystemColors.ButtonShadow)); }
         }
 
         private static Pen _Control;
         public static Pen Control
         {
-            get { return _Control ?? (_Control = SystemPen(0xFFF0F0F0)); }
+            get { return _Control ?? (_Control = SystemPen(SystemColors.Control)); }
         }
 
         private static Pen _ControlLightLight;
         public static Pen ControlLightLight
         {
-            get { return _ControlLightLight ?? (_ControlLightLight = SystemPen(0xFFFFFFFF)); }
+            get { return _ControlLightLight ?? (_ControlLightLight = SystemPen(SystemColors.ControlLightLight)); }
         }
 
         private static Pen _ControlLight;
         public static Pen ControlLight
         {
-            get { return _ControlLight ?? (_ControlLight = SystemPen(0xFFE3E3E3)); }
+            get { return _ControlLight ?? (_ControlLight = SystemPen(SystemColors.ControlLight)); }
         }
 
         private static Pen _ControlDark;
         public static Pen ControlDark
         {
-            get { return _ControlDark ?? (_ControlDark = SystemPen(0xFFA0A0A0)); }
+            get { return _ControlDark ?? (_ControlDark = SystemPen(SystemColors.ControlDark)); }
         }
 
         private static Pen _ControlDarkDark;
         public static Pen ControlDarkDark
         {
-            get { return _ControlDarkDark ?? (_ControlDarkDark = SystemPen(0xFF696969)); }
+            get { return _ControlDarkDark ?? (_ControlDarkDark = SystemPen(SystemColors.ControlDarkDark)); }
         }
 
         private static Pen _ControlText;
         public static Pen ControlText
         {
-            get { return _ControlText ?? (_ControlText = SystemPen(0xFF000000)); }
+            get { return _ControlText ?? (_ControlText = SystemPen(SystemColors.ControlText)); }
         }
 
         private static Pen _Desktop;
         public static Pen Desktop
         {
-            get { return _Desktop ?? (_Desktop = SystemPen(0xFF000000)); }
+            get { return _Desktop ?? (_Desktop = SystemPen(SystemColors.Desktop)); }
         }
 
         private static Pen _GradientActiveCaption;
         public static Pen GradientActiveCaption
         {
-            get { return _GradientActiveCaption ?? (_GradientActiveCaption = SystemPen(0xFFB9D1EA)); }
+            get { return _GradientActiveCaption ?? (_GradientActiveCaption = SystemPen(SystemColors.GradientActiveCaption)); }
         }
 
         private static Pen _GradientInactiveCaption;
         public static Pen GradientInactiveCaption
         {
-            get { return _GradientInactiveCaption ?? (_GradientInactiveCaption = SystemPen(0xFFD7E4F2)); }
+            get { return _GradientInactiveCaption ?? (_GradientInactiveCaption = SystemPen(SystemColors.GradientInactiveCaption)); }
         }
 
         private static Pen _GrayText;
         public static Pen GrayText
         {
-            get { return _GrayText ?? (_GrayText = SystemPen(0xFF6D6D6D)); }
+            get { return _GrayText ?? (_GrayText = SystemPen(SystemColors.GrayText)); }
         }
 
         private static Pen _Highlight;
         public static Pen Highlight
         {
-            get { return _Highlight ?? (_Highlight = SystemPen(0xFF0078D7)); }
+            get { return _Highlight ?? (_Highlight = SystemPen(SystemColors.Highlight)); }
         }
 
         private static Pen _HighlightText;
         public static Pen HighlightText
         {
-            get { return _HighlightText ?? (_HighlightText = SystemPen(0xFFFFFFFF)); }
+            get { return _HighlightText ?? (_HighlightText = SystemPen(SystemColors.HighlightText)); }
         }
 
         private static Pen _HotTrack;
         public static Pen HotTrack
         {
-            get { return _HotTrack ?? (_HotTrack = SystemPen(0xFF0066CC)); }
+            get { return _HotTrack ?? (_HotTrack = SystemPen(SystemColors.HotTrack)); }
         }
 
         private static Pen _InactiveCaption;
         public static Pen InactiveCaption
         {
-            get { return _InactiveCaption ?? (_InactiveCaption = SystemPen(0xFFBFCDDB)); }
+            get { return _InactiveCaption ?? (_InactiveCaption = SystemPen(SystemColors.InactiveCaption)); }
         }
 
         private static Pen _InactiveBorder;
         public static Pen InactiveBorder
         {
-            get { return _InactiveBorder ?? (_InactiveBorder = SystemPen(0xFFF4F7FC)); }
+            get { return _InactiveBorder ?? (_InactiveBorder = SystemPen(SystemColors.InactiveBorder)); }
         }
 
         private static Pen _InactiveCaptionText;
         public static Pen InactiveCaptionText
         {
-            get { return _InactiveCaptionText ?? (_InactiveCaptionText = SystemPen(0xFF000000)); }
+            get { return _InactiveCaptionText ?? (_InactiveCaptionText = SystemPen(SystemColors.InactiveCaptionText)); }
         }
 
         private static Pen _Info;
         public static Pen Info
         {
-            get { return _Info ?? (_Info = SystemPen(0xFFFFFFE1)); }
+            get { return _Info ?? (_Info = SystemPen(SystemColors.Info)); }
         }
 
         private static Pen _InfoText;
         public static Pen InfoText
         {
-            get { return _InfoText ?? (_InfoText = SystemPen(0xFF000000)); }
+            get { return _InfoText ?? (_InfoText = SystemPen(SystemColors.InfoText)); }
         }
 
         private static Pen _Menu;
         public static Pen Menu
         {
-            get { return _Menu ?? (_Menu = SystemPen(0xFFF0F0F0)); }
+            get { return _Menu ?? (_Menu = SystemPen(SystemColors.Menu)); }
         }
 
         private static Pen _MenuBar;
         public static Pen MenuBar
         {
-            get { return _MenuBar ?? (_MenuBar = SystemPen(0xFFF0F0F0)); }
+            get { return _MenuBar ?? (_MenuBar = SystemPen(SystemColors.MenuBar)); }
         }
 
         private static Pen _MenuHighlight;
         public static Pen MenuHighlight
         {
-            get { return _MenuHighlight ?? (_MenuHighlight = SystemPen(0xFF3399FF)); }
+            get { return _MenuHighlight ?? (_MenuHighlight = SystemPen(SystemColors.MenuHighlight)); }
         }
 
         private static Pen _MenuText;
         public static Pen MenuText
         {
-            get { return _MenuText ?? (_MenuText = SystemPen(0xFF000000)); }
+            get { return _MenuText ?? (_MenuText = SystemPen(SystemColors.MenuText)); }
         }
 
         private static Pen _ScrollBar;
         public static Pen ScrollBar
         {
-            get { return _ScrollBar ?? (_ScrollBar = SystemPen(0xFFC8C8C8)); }
+            get { return _ScrollBar ?? (_ScrollBar = SystemPen(SystemColors.ScrollBar)); }
         }
 
         private static Pen _Window;
         public static Pen Window
         {
-            get { return _Window ?? (_Window = SystemPen(0xFFFFFFFF)); }
+            get { return _Window ?? (_Window = SystemPen(SystemColors.Window)); }
         }
 
         private static Pen _WindowFrame;
         public static Pen WindowFrame
         {
-            get { return _WindowFrame ?? (_WindowFrame = SystemPen(0xFF646464)); }
+            get { return _WindowFrame ?? (_WindowFrame = SystemPen(SystemColors.WindowFrame)); }
         }
 
         private static Pen _WindowText;
         public static Pen WindowText
         {
-            get { return _WindowText ?? (_WindowText = SystemPen(0xFF000000)); }
+            get { return _WindowText ?? (_WindowText = SystemPen(SystemColors.WindowText)); }
         }
     }
 }

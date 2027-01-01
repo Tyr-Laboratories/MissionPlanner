@@ -428,103 +428,103 @@ namespace System.Drawing
         public static Brush YellowGreen { get { return _YellowGreen ?? (_YellowGreen = new SolidBrush(0xFF9ACD32)); }}
 
         private static Brush _ActiveBorder;
-        public static Brush ActiveBorder { get { return _ActiveBorder ?? (_ActiveBorder = new SolidBrush(0xFFB4B4B4)); }}
+        public static Brush ActiveBorder { get { return _ActiveBorder ?? (_ActiveBorder = new SolidBrush(SystemColors.ActiveBorder)); }}
 
         private static Brush _ActiveCaption;
-        public static Brush ActiveCaption { get { return _ActiveCaption ?? (_ActiveCaption = new SolidBrush(0xFF99B4D1)); }}
+        public static Brush ActiveCaption { get { return _ActiveCaption ?? (_ActiveCaption = new SolidBrush(SystemColors.ActiveCaption)); }}
 
         private static Brush _ActiveCaptionText;
-        public static Brush ActiveCaptionText { get { return _ActiveCaptionText ?? (_ActiveCaptionText = new SolidBrush(0xFF000000)); }}
+        public static Brush ActiveCaptionText { get { return _ActiveCaptionText ?? (_ActiveCaptionText = new SolidBrush(SystemColors.ActiveCaptionText)); }}
 
         private static Brush _AppWorkspace;
-        public static Brush AppWorkspace { get { return _AppWorkspace ?? (_AppWorkspace = new SolidBrush(0xFFABABAB)); }}
+        public static Brush AppWorkspace { get { return _AppWorkspace ?? (_AppWorkspace = new SolidBrush(SystemColors.AppWorkspace)); }}
 
         private static Brush _ButtonFace;
-        public static Brush ButtonFace { get { return _ButtonFace ?? (_ButtonFace = new SolidBrush(0xFFF0F0F0)); }}
+        public static Brush ButtonFace { get { return _ButtonFace ?? (_ButtonFace = new SolidBrush(SystemColors.ButtonFace)); }}
 
         private static Brush _ButtonHighlight;
-        public static Brush ButtonHighlight { get { return _ButtonHighlight ?? (_ButtonHighlight = new SolidBrush(0xFFFFFFFF)); }}
+        public static Brush ButtonHighlight { get { return _ButtonHighlight ?? (_ButtonHighlight = new SolidBrush(SystemColors.ButtonHighlight)); }}
 
         private static Brush _ButtonShadow;
-        public static Brush ButtonShadow { get { return _ButtonShadow ?? (_ButtonShadow = new SolidBrush(0xFFA0A0A0)); }}
+        public static Brush ButtonShadow { get { return _ButtonShadow ?? (_ButtonShadow = new SolidBrush(SystemColors.ButtonShadow)); }}
 
         private static Brush _Control;
-        public static Brush Control { get { return _Control ?? (_Control = new SolidBrush(0xFFF0F0F0)); }}
+        public static Brush Control { get { return _Control ?? (_Control = new SolidBrush(SystemColors.Control)); }}
 
         private static Brush _ControlLightLight;
-        public static Brush ControlLightLight { get { return _ControlLightLight ?? (_ControlLightLight = new SolidBrush(0xFFFFFFFF)); }}
+        public static Brush ControlLightLight { get { return _ControlLightLight ?? (_ControlLightLight = new SolidBrush(SystemColors.ControlLightLight)); }}
 
         private static Brush _ControlLight;
-        public static Brush ControlLight { get { return _ControlLight ?? (_ControlLight = new SolidBrush(0xFFE3E3E3)); }}
+        public static Brush ControlLight { get { return _ControlLight ?? (_ControlLight = new SolidBrush(SystemColors.ControlLight)); }}
 
         private static Brush _ControlDark;
-        public static Brush ControlDark { get { return _ControlDark ?? (_ControlDark = new SolidBrush(0xFFA0A0A0)); }}
+        public static Brush ControlDark { get { return _ControlDark ?? (_ControlDark = new SolidBrush(SystemColors.ControlDark)); }}
 
         private static Brush _ControlDarkDark;
-        public static Brush ControlDarkDark { get { return _ControlDarkDark ?? (_ControlDarkDark = new SolidBrush(0xFF696969)); }}
+        public static Brush ControlDarkDark { get { return _ControlDarkDark ?? (_ControlDarkDark = new SolidBrush(SystemColors.ControlDarkDark)); }}
 
         private static Brush _ControlText;
-        public static Brush ControlText { get { return _ControlText ?? (_ControlText = new SolidBrush(0xFF000000)); }}
+        public static Brush ControlText { get { return _ControlText ?? (_ControlText = new SolidBrush(SystemColors.ControlText)); }}
 
         private static Brush _Desktop;
-        public static Brush Desktop { get { return _Desktop ?? (_Desktop = new SolidBrush(0xFF000000)); }}
+        public static Brush Desktop { get { return _Desktop ?? (_Desktop = new SolidBrush(SystemColors.Desktop)); }}
 
         private static Brush _GradientActiveCaption;
-        public static Brush GradientActiveCaption { get { return _GradientActiveCaption ?? (_GradientActiveCaption = new SolidBrush(0xFFB9D1EA)); }}
+        public static Brush GradientActiveCaption { get { return _GradientActiveCaption ?? (_GradientActiveCaption = new SolidBrush(SystemColors.GradientActiveCaption)); }}
 
         private static Brush _GradientInactiveCaption;
-        public static Brush GradientInactiveCaption { get { return _GradientInactiveCaption ?? (_GradientInactiveCaption = new SolidBrush(0xFFD7E4F2)); }}
+        public static Brush GradientInactiveCaption { get { return _GradientInactiveCaption ?? (_GradientInactiveCaption = new SolidBrush(SystemColors.GradientInactiveCaption)); }}
 
         private static Brush _GrayText;
-        public static Brush GrayText { get { return _GrayText ?? (_GrayText = new SolidBrush(0xFF6D6D6D)); }}
+        public static Brush GrayText { get { return _GrayText ?? (_GrayText = new SolidBrush(SystemColors.GrayText)); }}
 
         private static Brush _Highlight;
-        public static Brush Highlight { get { return _Highlight ?? (_Highlight = new SolidBrush(0xFF0078D7)); }}
+        public static Brush Highlight { get { return _Highlight ?? (_Highlight = new SolidBrush(SystemColors.Highlight)); }}
 
         private static Brush _HighlightText;
-        public static Brush HighlightText { get { return _HighlightText ?? (_HighlightText = new SolidBrush(0xFFFFFFFF)); }}
+        public static Brush HighlightText { get { return _HighlightText ?? (_HighlightText = new SolidBrush(SystemColors.HighlightText)); }}
 
         private static Brush _HotTrack;
-        public static Brush HotTrack { get { return _HotTrack ?? (_HotTrack = new SolidBrush(0xFF0066CC)); }}
+        public static Brush HotTrack { get { return _HotTrack ?? (_HotTrack = new SolidBrush(SystemColors.HotTrack)); }}
 
         private static Brush _InactiveCaption;
-        public static Brush InactiveCaption { get { return _InactiveCaption ?? (_InactiveCaption = new SolidBrush(0xFFBFCDDB)); }}
+        public static Brush InactiveCaption { get { return _InactiveCaption ?? (_InactiveCaption = new SolidBrush(SystemColors.InactiveCaption)); }}
 
         private static Brush _InactiveBorder;
-        public static Brush InactiveBorder { get { return _InactiveBorder ?? (_InactiveBorder = new SolidBrush(0xFFF4F7FC)); }}
+        public static Brush InactiveBorder { get { return _InactiveBorder ?? (_InactiveBorder = new SolidBrush(SystemColors.InactiveBorder)); }}
 
         private static Brush _InactiveCaptionText;
-        public static Brush InactiveCaptionText { get { return _InactiveCaptionText ?? (_InactiveCaptionText = new SolidBrush(0xFF000000)); }}
+        public static Brush InactiveCaptionText { get { return _InactiveCaptionText ?? (_InactiveCaptionText = new SolidBrush(SystemColors.InactiveCaptionText)); }}
 
         private static Brush _Info;
-        public static Brush Info { get { return _Info ?? (_Info = new SolidBrush(0xFFFFFFE1)); }}
+        public static Brush Info { get { return _Info ?? (_Info = new SolidBrush(SystemColors.Info)); }}
 
         private static Brush _InfoText;
-        public static Brush InfoText { get { return _InfoText ?? (_InfoText = new SolidBrush(0xFF000000)); }}
+        public static Brush InfoText { get { return _InfoText ?? (_InfoText = new SolidBrush(SystemColors.InfoText)); }}
 
         private static Brush _Menu;
-        public static Brush Menu { get { return _Menu ?? (_Menu = new SolidBrush(0xFFF0F0F0)); }}
+        public static Brush Menu { get { return _Menu ?? (_Menu = new SolidBrush(SystemColors.Menu)); }}
 
         private static Brush _MenuBar;
-        public static Brush MenuBar { get { return _MenuBar ?? (_MenuBar = new SolidBrush(0xFFF0F0F0)); }}
+        public static Brush MenuBar { get { return _MenuBar ?? (_MenuBar = new SolidBrush(SystemColors.MenuBar)); }}
 
         private static Brush _MenuHighlight;
-        public static Brush MenuHighlight { get { return _MenuHighlight ?? (_MenuHighlight = new SolidBrush(0xFF3399FF)); }}
+        public static Brush MenuHighlight { get { return _MenuHighlight ?? (_MenuHighlight = new SolidBrush(SystemColors.MenuHighlight)); }}
 
         private static Brush _MenuText;
-        public static Brush MenuText { get { return _MenuText ?? (_MenuText = new SolidBrush(0xFF000000)); }}
+        public static Brush MenuText { get { return _MenuText ?? (_MenuText = new SolidBrush(SystemColors.MenuText)); }}
 
         private static Brush _ScrollBar;
-        public static Brush ScrollBar { get { return _ScrollBar ?? (_ScrollBar = new SolidBrush(0xFFC8C8C8)); }}
+        public static Brush ScrollBar { get { return _ScrollBar ?? (_ScrollBar = new SolidBrush(SystemColors.ScrollBar)); }}
 
         private static Brush _Window;
-        public static Brush Window { get { return _Window ?? (_Window = new SolidBrush(0xFFFFFFFF)); }}
+        public static Brush Window { get { return _Window ?? (_Window = new SolidBrush(SystemColors.Window)); }}
 
         private static Brush _WindowFrame;
-        public static Brush WindowFrame { get { return _WindowFrame ?? (_WindowFrame = new SolidBrush(0xFF646464)); }}
+        public static Brush WindowFrame { get { return _WindowFrame ?? (_WindowFrame = new SolidBrush(SystemColors.WindowFrame)); }}
 
         private static Brush _WindowText;
-        public static Brush WindowText { get { return _WindowText ?? (_WindowText = new SolidBrush(0xFF000000)); }}
+        public static Brush WindowText { get { return _WindowText ?? (_WindowText = new SolidBrush(SystemColors.WindowText)); }}
 
     }
 }
