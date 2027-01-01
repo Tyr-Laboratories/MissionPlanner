@@ -8,7 +8,7 @@ namespace System.Drawing
         // System pens are shared, so Dispose() on them does nothing, as GDI+ doesn't allow it either.
         private static Pen SystemPen(uint color)
         {
-            return new Pen() {nativePen = new SKPaint() {Color = new SKColor(color)}, isSystemPen = true};
+            return new Pen() {nativePen = new SKPaint() {Color = new SKColor(color)}, Width = 1, isSystemPen = true};
         }
 
         private static Pen SystemPen(Color color) => SystemPen((uint) color.ToArgb());
