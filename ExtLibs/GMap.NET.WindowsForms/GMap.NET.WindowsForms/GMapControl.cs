@@ -1317,6 +1317,8 @@ namespace GMap.NET.WindowsForms
                     if (f != null)
                     {
                         f.FormClosing += new FormClosingEventHandler(ParentForm_FormClosing);
+                        // the form can have many maps in its life
+                        Disposed += (s, args) => f.FormClosing -= ParentForm_FormClosing;
                     }
                 }
             }

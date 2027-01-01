@@ -162,6 +162,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             loadBasePOS();
 
             rtcm3.ObsMessage += Rtcm3_ObsMessage;
+            Disposed += (sender, args) => rtcm3.ObsMessage -= Rtcm3_ObsMessage;
 
             MissionPlanner.Utilities.Tracking.AddPage(this.GetType().ToString(), this.Text);
         }
