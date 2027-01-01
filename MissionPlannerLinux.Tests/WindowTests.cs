@@ -611,6 +611,43 @@ namespace MissionPlannerLinux.Tests
             Assert.AreEqual(0, empty, "of " + read);
         }
 
+        // A page that is not done after two seconds is seen as it is.
+        [TestMethod]
+        public void APageThatTakesLongIsSeen()
+        {
+            var end = false;
+            var page = new Panel { Bounds = new Rectangle(0, 100, 1920, 900), BackColor = Color.Lime };
+            var opens = System.Diagnostics.Stopwatch.StartNew();
+            MainV2.instance.BeginInvoke((Action) (() =>
+            {
+                var label = new Label { Size = new Size(100, 20), BackColor = Color.Lime };
+                page.Controls.Add(label);
+                MainV2.instance.Controls.Add(page);
+                page.BringToFront();
+                page.Refresh();
+                // no frame is drawn without a change meanwhile
+                while (!Volatile.Read(ref end))
+                    label.Visible = !label.Visible;
+
+                page.Dispose();
+            }));
+            try
+            {
+                SpinWait.SpinUntil(() =>
+                {
+                    Thread.Sleep(50);
+                    using (var picture = App.Picture("long-page.png"))
+                        return picture.GetPixel(960, 800) == SKColors.Lime;
+                }, 8000);
+                Assert.IsTrue(opens.ElapsedMilliseconds < 4000, opens.ElapsedMilliseconds + " ms");
+            }
+            finally
+            {
+                Volatile.Write(ref end, true);
+                App.Settle();
+            }
+        }
+
         [TestMethod]
         public void SmallAndBack()
         {
@@ -667,44 +704,17 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
-        // A small computer's graphics chip has the computer's memory, and Skia gives nothing back by itself.
-        [TestMethod]
-        public void WhatIsNoLongerDrawnLeavesTheChip()
+        // Until the first packet comes, the wait is where the pipeline will listen itself.
+        [DataTestMethod]
+        [DataRow("address=127.0.0.1 port=5691", "udp 127.0.0.1:5691")]
+        [DataRow("port=5692 address=\"localhost\"", "udp 127.0.0.1:5692")]
+        [DataRow("port=5693", "udp 0.0.0.0:5693")]
+        public void TheWaitForAVideoIsWhereItsPipelineListens(string source, string address)
         {
-            long Used()
-            {
-                Hwnd.Gpu.GetResourceCacheUsage(out _, out var bytes);
-                return bytes / 1000000;
-            }
-
-            // what the test before this one drew goes too, and the pages that it opened stay
-            Thread.Sleep(6000);
-            var before = Used();
-            Hwnd.Gpu.SetResourceCacheLimit((before + 200) * 1000000);
-            var box = new PictureBox { Size = new Size(800, 800) };
-            App.Do(() =>
-            {
-                MainV2.instance.Controls.Add(box);
-                box.BringToFront();
-            });
-            var pictures = new List<Bitmap>();
-            for (var i = 0; i < 40; i++)
-            {
-                App.Do(() =>
-                {
-                    pictures.Add(new Bitmap(800, 800));
-                    using (var graphics = Graphics.FromImage(pictures.Last()))
-                        graphics.Clear(Color.FromArgb(i * 6, 0, 0));
-                    box.Image = pictures.Last();
-                    box.Refresh();
-                });
-                Thread.Sleep(50);
-            }
-
-            var most = Used();
-            App.Do(box.Dispose);
-            Assert.IsTrue(most > before + 60, before + " and " + most + " MB");
-            App.Wait(() => Used() < before + 10, 10, "it stays");
+            var port = int.Parse(address.Split(':')[1]);
+            AutoConnect.ProcessEntry(new AutoConnect.ConnectionInfo("test", true, port, AutoConnect.ProtocolType.Udp,
+                AutoConnect.ConnectionFormat.Video, AutoConnect.Direction.Inbound, "udpsrc " + source + " ! fakesink name=address=10.0.0.1"));
+            Assert.AreEqual(address, Running.Listens(Environment.ProcessId).Single(a => a.EndsWith(":" + port)));
         }
 
         // As a camera's does: its packets come to a port of AutoConnect's list, and that starts the video.

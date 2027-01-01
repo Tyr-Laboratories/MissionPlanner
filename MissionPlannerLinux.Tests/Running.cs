@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Net;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -50,6 +52,26 @@ namespace MissionPlannerLinux.Tests
         }
 
         public int Id => process.Id;
+
+        // The addresses that a process waits on for others, by TCP and UDP.
+        public static string[] Listens(int id)
+        {
+            var sockets = new DirectoryInfo($"/proc/{id}/fd").GetFiles().Select(file => file.LinkTarget).ToHashSet();
+            return new[] { "tcp", "tcp6", "udp", "udp6" }.SelectMany(kind => File.ReadLines($"/proc/{id}/net/{kind}").Skip(1)
+                    .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    // state 0A is a TCP socket that listens, and 07 a UDP socket that is joined to nobody
+                    .Where(field => field[3] == (kind.StartsWith("tcp") ? "0A" : "07") && sockets.Contains($"socket:[{field[9]}]"))
+                    .Select(field => kind + " " + Address(field[1])))
+                .Distinct().ToArray();
+        }
+
+        // the kernel writes an address as numbers of 32 bits, each with its last byte first
+        static string Address(string hex)
+        {
+            var parts = hex.Split(':');
+            var bytes = Convert.FromHexString(parts[0]).Chunk(4).SelectMany(four => four.Reverse()).ToArray();
+            return new IPEndPoint(new IPAddress(bytes), Convert.ToInt32(parts[1], 16)).ToString();
+        }
 
         public string Settings => File.ReadAllText(home + "/Mission Planner/config.xml");
 

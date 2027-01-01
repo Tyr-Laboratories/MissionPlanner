@@ -45,9 +45,14 @@ namespace MissionPlannerLinux
                     canvas.DrawRect(SKRect.Create(at.X, at.Y, at.Width, at.Height), paint);
 
             // the page can have begun to change meanwhile
-            if (changes != XplatUIMine.Changes)
+            if (changes != XplatUIMine.Changes && waited.Elapsed < longest)
+            {
                 waited.Start();
-            return !Waits;
+                return false;
+            }
+
+            waited.Reset();
+            return true;
         }
 
         bool IsWhole(List<Hwnd> windows)
@@ -64,7 +69,6 @@ namespace MissionPlannerLinux
 
             without.RemoveWhere(w => w.zombie || w.HasClient);
             without.UnionWith(bare);
-            waited.Reset();
             return true;
         }
 
