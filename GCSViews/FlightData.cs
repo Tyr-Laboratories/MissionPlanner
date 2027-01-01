@@ -845,6 +845,8 @@ namespace MissionPlanner.GCSViews
             {
                 if (hud1 != null)
                     Settings.Instance["FlightSplitter"] = MainH.SplitterDistance.ToString();
+                if (leftShare > 0)
+                    Settings.Instance["FlightSplitterPercent"] = leftShare.ToString("0.##", CultureInfo.InvariantCulture);
             }
             catch
             {
@@ -2777,10 +2779,24 @@ namespace MissionPlanner.GCSViews
             if (Settings.Instance.ContainsKey("HudSwap") && Settings.Instance["HudSwap"] == "true")
                 SwapHud1AndMap();
 
-            if (Settings.Instance.ContainsKey("FlightSplitter"))
+            if (float.TryParse(Settings.Instance["FlightSplitterPercent"], NumberStyles.Float, CultureInfo.InvariantCulture, out var share) &&
+                share > 0 && share < 100)
+            {
+                leftShare = share;
+                KeepLeftShare();
+            }
+            else if (Settings.Instance.ContainsKey("FlightSplitter"))
             {
                 MainH.SplitterDistance = Settings.Instance.GetInt32("FlightSplitter");
             }
+
+            MainH.SizeChanged += (o, args) => KeepLeftShare();
+            // moved by hand
+            MainH.SplitterMoved += (o, args) =>
+            {
+                if (!keepingLeftShare)
+                    leftShare = SplitterShare.Percent(MainH.Width, MainH.SplitterDistance);
+            };
 
             if (Settings.Instance.ContainsKey("russian_hud"))
             {
@@ -3443,6 +3459,24 @@ namespace MissionPlanner.GCSViews
                 width = Math.Max(width, TextRenderer.MeasureText(combo.GetItemText(item), combo.Font).Width +
                     SystemInformation.VerticalScrollBarWidth + 6);
             combo.DropDownWidth = width;
+        }
+
+        /// <summary>
+        /// The width of the side with the HUD, in percent. 0 until it is set or moved, and then it is not kept.
+        /// </summary>
+        private float leftShare;
+        private bool keepingLeftShare;
+
+        private void KeepLeftShare()
+        {
+            if (leftShare <= 0 || MainH.Panel1Collapsed)
+                return;
+            var distance = SplitterShare.Distance(MainH.Width, leftShare, MainH.Panel1MinSize, MainH.Panel2MinSize, MainH.SplitterWidth);
+            if (distance == null || distance == MainH.SplitterDistance)
+                return;
+            keepingLeftShare = true;
+            MainH.SplitterDistance = distance.Value;
+            keepingLeftShare = false;
         }
 
         private void hud1_Resize(object sender, EventArgs e)
