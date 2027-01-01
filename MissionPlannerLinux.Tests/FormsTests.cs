@@ -36,6 +36,8 @@ namespace MissionPlannerLinux.Tests
 
         public T Ask<T>(Func<T> question) => (T) form.Invoke(question);
 
+        public bool Ends(int milliseconds) => thread.Join(milliseconds);
+
         public void Dispose()
         {
             // The form can close when no dialog is open. A test that failed can have left one.
@@ -53,9 +55,11 @@ namespace MissionPlannerLinux.Tests
     {
         sealed class Counter : Control
         {
-            public int Paints;
+            int paints;
 
-            protected override void OnPaint(PaintEventArgs e) => Interlocked.Increment(ref Paints);
+            public int Paints => Volatile.Read(ref paints);
+
+            protected override void OnPaint(PaintEventArgs e) => Interlocked.Increment(ref paints);
         }
 
         [TestMethod]
@@ -67,9 +71,9 @@ namespace MissionPlannerLinux.Tests
             using (FormsThread.Run(form))
             {
                 Pester(control.Invalidate);
-                var count = Volatile.Read(ref control.Paints);
+                var count = control.Paints;
                 control.Invalidate();
-                Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref control.Paints) > count, 1000),
+                Assert.IsTrue(SpinWait.SpinUntil(() => control.Paints > count, 1000),
                     "no paint after " + count);
             }
         }
@@ -111,7 +115,7 @@ namespace MissionPlannerLinux.Tests
                     other.Invalidate();
                     return other.Paints;
                 });
-                Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref other.Paints) > count, 1000));
+                Assert.IsTrue(SpinWait.SpinUntil(() => other.Paints > count, 1000));
             }
         }
 
@@ -222,6 +226,7 @@ namespace MissionPlannerLinux.Tests
                     dialog.Close();
                     return 0;
                 });
+                Assert.IsTrue(SpinWait.SpinUntil(() => !dialog.Modal, 2000));
                 Click(forms, button);
                 Assert.AreEqual(2, clicks, "after the dialog");
             }
@@ -266,6 +271,43 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // Enter and Tab are text only where a control takes them as text.
+        [TestMethod]
+        public void AKeyThatWasUsedIsNotTyped()
+        {
+            var notes = new TextBox { Multiline = true, AcceptsReturn = true, Height = 80 };
+            TextBox first = new TextBox { Top = 100, Text = "ab" }, second = new TextBox { Top = 130 };
+            var button = new Button { Top = 160 };
+            var clicks = 0;
+            button.Click += (s, e) => clicks++;
+            var form = new Form { AcceptButton = button };
+            form.Controls.AddRange(new Control[] { notes, first, second, button });
+            using (var forms = FormsThread.Run(form))
+            {
+                void Press(Control to, Keys key)
+                {
+                    forms.Ask(() =>
+                    {
+                        to.Focus();
+                        XplatUI.driver.PostMessage(to.Handle, Msg.WM_KEYDOWN, (IntPtr) (int) key, IntPtr.Zero);
+                        XplatUI.driver.PostMessage(to.Handle, Msg.WM_KEYUP, (IntPtr) (int) key, IntPtr.Zero);
+                        return 0;
+                    });
+                    Thread.Sleep(100);
+                }
+
+                Press(notes, Keys.Return);
+                Assert.AreEqual(Environment.NewLine, forms.Ask(() => notes.Text));
+                forms.Ask(() => first.SelectionStart = 2);
+                Press(first, Keys.Back);
+                Assert.AreEqual("a", forms.Ask(() => first.Text));
+                Press(first, Keys.Return);
+                Assert.AreEqual(("a", 1), (forms.Ask(() => first.Text), clicks));
+                Press(first, Keys.Tab);
+                Assert.AreEqual(("a", "", true), forms.Ask(() => (first.Text, second.Text, second.Focused)));
+            }
+        }
+
         [TestMethod]
         public void TheWheelIsForWhatIsUnderTheMouse()
         {
@@ -296,6 +338,28 @@ namespace MissionPlannerLinux.Tests
                     second.Close();
                     return 0;
                 });
+            }
+        }
+
+        [TestMethod]
+        public void TheProgramEndsWhenItsFormClosesInsideADialog()
+        {
+            var main = new Form();
+            using (var forms = FormsThread.Run(main))
+            {
+                main.BeginInvoke((Action) (() =>
+                {
+                    using (var dialog = new Form())
+                    {
+                        dialog.Shown += (s, e) =>
+                        {
+                            dialog.Close();
+                            main.Close();
+                        };
+                        dialog.ShowDialog();
+                    }
+                }));
+                Assert.IsTrue(forms.Ends(5000), "its loop goes on without a form");
             }
         }
 
