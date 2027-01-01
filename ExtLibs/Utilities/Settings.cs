@@ -504,7 +504,9 @@ namespace MissionPlanner.Utilities
         {
             string filename = GetConfigFullPath();
 
-            using (XmlTextWriter xmlwriter = new XmlTextWriter(filename, Encoding.UTF8))
+            // written beside it and put in its place, so that a power cut leaves the old settings or the new ones
+            using (var file = File.Create(filename + ".new"))
+            using (XmlTextWriter xmlwriter = new XmlTextWriter(file, Encoding.UTF8))
             {
                 xmlwriter.Formatting = Formatting.Indented;
 
@@ -541,8 +543,14 @@ namespace MissionPlanner.Utilities
                 xmlwriter.WriteEndElement();
 
                 xmlwriter.WriteEndDocument();
-                xmlwriter.Close();
+                xmlwriter.Flush();
+                file.Flush(true);
             }
+
+            if (File.Exists(filename))
+                File.Replace(filename + ".new", filename, null);
+            else
+                File.Move(filename + ".new", filename);
         }
 
         public void Remove(string key)

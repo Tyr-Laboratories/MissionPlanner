@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Xml.Linq;
+using System.Threading;
 using System.Windows.Forms;
 using DotSpatial.Data;
 using IronPython.Hosting;
@@ -59,6 +61,41 @@ namespace MissionPlannerLinux.Tests
                 typeof(CurrentState).GetField("lastdata", BindingFlags.Instance | BindingFlags.NonPublic)
                     .SetValue(port.MAV.cs, DateTime.Now.AddHours(1));
                 Assert.AreEqual(all, Ask());
+            }
+        }
+
+        // The power can go at any moment.
+        [TestMethod]
+        public void SettingsAreNeverHalfWritten()
+        {
+            var before = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+            var home = Folder();
+            Directory.CreateDirectory(home + "/Mission Planner");
+            var names = Enumerable.Range(0, 400).Select(i => "half_written_" + i).ToArray();
+            try
+            {
+                Environment.SetEnvironmentVariable("XDG_DATA_HOME", home);
+                foreach (var name in names)
+                    Settings.Instance[name] = "a value";
+                Settings.Instance.Save();
+                var end = false;
+                var saves = Task.Run(() =>
+                {
+                    while (!Volatile.Read(ref end))
+                        Settings.Instance.Save();
+                });
+                for (var i = 0; i < 300; i++)
+                    Assert.IsTrue(XDocument.Load(home + "/Mission Planner/config.xml").Root.Elements()
+                        .Count(setting => setting.Name.LocalName.StartsWith("half_written_")) == 400);
+                Volatile.Write(ref end, true);
+                saves.Wait();
+                Assert.AreEqual(1, Directory.GetFiles(home + "/Mission Planner").Length, "something is left beside it");
+            }
+            finally
+            {
+                foreach (var name in names)
+                    Settings.Instance.Remove(name);
+                Environment.SetEnvironmentVariable("XDG_DATA_HOME", before);
             }
         }
 
