@@ -364,6 +364,23 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
+        public void AStatusCanCloseAtAnyTime()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+            {
+                for (var i = 0; i < 100; i++)
+                    forms.Ask(() =>
+                    {
+                        new MissionPlanner.Controls.Status().Dispose();
+                        return 0;
+                    });
+                // what it does by time, it does not do to a closed control: that would end the whole process
+                Thread.Sleep(200);
+                Assert.IsFalse(forms.Ask(() => new MissionPlanner.Controls.Status().Visible), "it shows from the start");
+            }
+        }
+
+        [TestMethod]
         public void TheHostCanListTheForms()
         {
             using (var forms = FormsThread.Run(new Form()))
