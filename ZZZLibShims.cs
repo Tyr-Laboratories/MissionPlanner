@@ -111,7 +111,10 @@ public class FormsRender
     {
         // one pass over the window table per call, instead of a scan of it for every window drawn
         var children = VisibleChildren();
-        DrawWindow(Hwnd.ObjectFromHandle(handle), Canvas, forcerender, children);
+        var hwnd = Hwnd.ObjectFromHandle(handle);
+        if (hwnd == null) // it has closed
+            return false;
+        DrawWindow(hwnd, Canvas, forcerender, children);
         return true;
     }
 
