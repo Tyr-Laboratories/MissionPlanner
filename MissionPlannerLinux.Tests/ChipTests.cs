@@ -218,6 +218,39 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // A form that fails as it is drawn.
+        sealed class Faulty : Form
+        {
+            public int After;
+
+            protected override CreateParams CreateParams =>
+                After > 0 && --After == 0 ? throw new InvalidOperationException("as the test wants") : base.CreateParams;
+        }
+
+        [TestMethod]
+        public void AFaultInAFrameIsNotInTheNextOne()
+        {
+            var form = new Faulty { ClientSize = new Size(200, 200) };
+            var panel = new Panel { Size = new Size(100, 100) };
+            panel.Controls.Add(new Panel { Size = new Size(50, 50) });
+            form.Controls.Add(panel);
+            using (var forms = FormsThread.Run(form))
+            {
+                Picture(form, forms).Dispose();
+                form.After = 4; // asked for each of the three, and once for the frame
+                var saved = Chip.Ask(() =>
+                {
+                    using (var surface = SKSurface.Create(Chip.Context, true, new SKImageInfo(200, 200)))
+                    {
+                        var before = surface.Canvas.SaveCount;
+                        Assert.ThrowsException<InvalidOperationException>(() => FormsRender.DrawOntoCanvas(form.Handle, surface.Canvas, true));
+                        return surface.Canvas.SaveCount - before;
+                    }
+                });
+                Assert.AreEqual(0, saved, "its clip stays");
+            }
+        }
+
         // It leaves out a paint that comes too soon after the last one. In a new size it must not.
         [TestMethod]
         public void TheHudIsDrawnInItsNewSizeAtOnce()

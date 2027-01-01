@@ -114,7 +114,16 @@ public class FormsRender
         var hwnd = Hwnd.ObjectFromHandle(handle);
         if (hwnd == null) // it has closed
             return false;
-        DrawWindow(hwnd, Canvas, forcerender, children);
+        var saved = Canvas.SaveCount;
+        try
+        {
+            DrawWindow(hwnd, Canvas, forcerender, children);
+        }
+        finally
+        {
+            // after a fault the clip of a window in this one would stay for all that is drawn later
+            Canvas.RestoreToCount(saved);
+        }
         return true;
     }
 
