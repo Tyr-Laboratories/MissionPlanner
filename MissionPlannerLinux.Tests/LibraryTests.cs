@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Resources.Extensions;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner.Controls;
 using MissionPlanner.Utilities;
@@ -81,6 +85,30 @@ namespace MissionPlannerLinux.Tests
 
             Assert.IsTrue(count > 10000, count + " resources");
             Assert.AreEqual("", string.Join("\n", failed));
+        }
+
+        // Each request goes to a proxy here, which takes none further.
+        [TestMethod]
+        public void NoStatisticsAreSent()
+        {
+            var proxy = new TcpListener(IPAddress.Loopback, 0);
+            proxy.Start();
+            var before = (HttpClient.DefaultProxy, Tracking.OptOut);
+            try
+            {
+                HttpClient.DefaultProxy = new WebProxy("127.0.0.1", ((IPEndPoint) proxy.LocalEndpoint).Port);
+                Tracking.OptOut = false;
+                Tracking.AddPage("page", "title");
+                Tracking.AddEvent("category", "action", "label", "");
+                Tracking.AddException(new System.Exception("fault"));
+                Thread.Sleep(1000);
+                Assert.IsFalse(proxy.Pending());
+            }
+            finally
+            {
+                (HttpClient.DefaultProxy, Tracking.OptOut) = before;
+                proxy.Stop();
+            }
         }
 
         // The first key of RFC 8032. Setup's page Secure AP reads such a file.

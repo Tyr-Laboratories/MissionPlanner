@@ -290,40 +290,9 @@ namespace MissionPlanner.Utilities
             System.Threading.ThreadPool.QueueUserWorkItem(track, param);
         }
 
+        // This fork sends no statistics, whatever the settings say.
         static void track(object temp)
         {
-            if (OptOut)
-                return;
-
-            try
-            {
-                var client = new HttpClient();
-                client.DefaultRequestHeaders.Add("User-Agent", productName + " " + productVersion + " (" + Environment.OSVersion.VersionString + ")");
-                client.Timeout = TimeSpan.FromSeconds(30);
-
-                string data = "";
-
-                List<KeyValuePair<string, string>> data1 = (List<KeyValuePair<string, string>>)temp;
-
-                data1.Add(new KeyValuePair<string, string>("cd1", Environment.OSVersion.VersionString));
-                data1.Add(new KeyValuePair<string, string>("cd4", Environment.ProcessorCount.ToString()));
-
-                foreach (KeyValuePair<string, string> item in data1)
-                {
-                    data += "&" + item.Key + "=" + WebUtility.UrlEncode(item.Value);
-                }
-
-                data = data.TrimStart(new char[] {'&'});
-
-                Random random = new Random();
-
-                data += "&z=" + random.Next().ToString(CultureInfo.InvariantCulture);
-
-                log.Debug(data);
-
-                client.PostAsync(secureTrackingEndpoint, new StringContent(data));
-            }
-            catch { }
         }
     }
 }
