@@ -532,7 +532,9 @@ namespace MissionPlanner
 
         bool adsbThread = false;
 
+#if !LIBDESKTOP
         Thread httpthread;
+#endif
         Thread pluginthread;
 
         /// <summary>
@@ -2150,10 +2152,12 @@ namespace MissionPlanner
 
             joystickthreadrun = false;
 
+#if !LIBDESKTOP
             log.Info("closing httpthread");
 
             // if we are waiting on a socket we need to force an abort
             httpserver.Stop();
+#endif
 
             log.Info("sorting tlogs");
             try
@@ -2218,7 +2222,9 @@ namespace MissionPlanner
             // save config
             SaveConfig();
 
+#if !LIBDESKTOP
             Console.WriteLine(httpthread?.IsAlive);
+#endif
             Console.WriteLine(pluginthread?.IsAlive);
 
             log.Info("MainV2_FormClosing done");
@@ -3276,6 +3282,7 @@ namespace MissionPlanner
 
             this.SuspendLayout();
 
+#if !LIBDESKTOP
             // setup http server
             try
             {
@@ -3292,6 +3299,7 @@ namespace MissionPlanner
                 log.Error("Error starting TCP listener thread: ", ex);
                 CustomMessageBox.Show(ex.ToString());
             }
+#endif
 
             log.Info("start joystick");
             try

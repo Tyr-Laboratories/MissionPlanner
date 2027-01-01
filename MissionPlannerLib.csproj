@@ -543,9 +543,12 @@
     </PackageReference>
  </ItemGroup>
 
- <!-- A new version comes with the ground station's own release. -->
+ <!-- A new version comes with the ground station's own release. The web server asks for no password, and can
+      command the aircraft. -->
  <ItemGroup Condition="'$(LibDesktop)' == 'true'">
    <Compile Remove="Utilities\Update.cs" />
+   <Compile Remove="Utilities\httpserver.cs" />
+   <None Remove="hud.html" />
  </ItemGroup>
 
  <!-- As the Windows program has them. Phones have empty ones in ZZZLibShims.cs. -->

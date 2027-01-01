@@ -251,8 +251,10 @@ namespace MissionPlanner.GeoRef
 
         private void httpGeoRefKML(string obj)
         {
+#if !LIBDESKTOP
             httpserver.georefimagepath = TXT_jpgdir.Text + Path.DirectorySeparatorChar;
             httpserver.georefkml = obj;
+#endif
         }
 
         private void BUT_estoffset_Click(object sender, EventArgs e)

@@ -62,6 +62,10 @@ namespace MissionPlanner.GCSViews
         public FlightPlanner()
         {
             InitializeComponent();
+#if LIBDESKTOP
+            // it opens a page of the web server, which is not here
+            lnk_kml.Dispose();
+#endif
             Init();
         }
 
