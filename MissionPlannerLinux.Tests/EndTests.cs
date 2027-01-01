@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace MissionPlannerLinux.Tests
@@ -20,7 +21,7 @@ namespace MissionPlannerLinux.Tests
         public static void StartAll(TestContext context)
         {
             before = Files();
-            foreach (var state in new[] { "window", "plain", "start", "failed", "box", "page", "pages" })
+            foreach (var state in new[] { "window", "twice", "clicked", "plain", "start", "failed", "box", "page", "pages" })
                 running[state] = new Running(state);
         }
 
@@ -30,17 +31,27 @@ namespace MissionPlannerLinux.Tests
         static string Terminated(string state) =>
             running[state].EndsBy(() => App.Run("kill", "-TERM " + running[state].Id));
 
-        [TestMethod]
-        public void ClosingEndsIt()
+        // As many times as the close button is clicked, 0.1 s apart.
+        static void Click(string state, int times)
         {
-            var program = running["window"];
-            program.EndsBy(() =>
-            {
-                // the class is what a desktop finds its icon by
-                var window = App.Run("xdotool", "search --all --pid " + program.Id + " --class \"^MissionPlanner$\"").Split('\n').First();
+            // the class is what a desktop finds its icon by
+            var window = App.Run("xdotool", "search --all --pid " + running[state].Id + " --class \"^MissionPlanner$\"").Split('\n').First();
+            for (var i = 0; i < times; i++, Thread.Sleep(100))
                 Desktop.AskToClose(long.Parse(window));
-            });
         }
+
+        [TestMethod]
+        public void ClosingEndsIt() => running["window"].EndsBy(() => Click("window", 1));
+
+        [TestMethod]
+        public void ClosingTwiceEndsIt() => running["twice"].EndsBy(() => Click("twice", 2));
+
+        [TestMethod]
+        public void TerminatedWhileItCloses() => running["clicked"].EndsBy(() =>
+        {
+            Click("clicked", 1);
+            App.Run("kill", "-TERM " + running["clicked"].Id);
+        });
 
         [TestMethod]
         public void TerminatedIsClosed()

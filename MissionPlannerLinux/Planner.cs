@@ -68,11 +68,26 @@ namespace MissionPlannerLinux
         static bool IsInMainLoop => Application.MessageLoop && Application.MWFThread.Current.Context?.MainForm is MainV2;
 
         // As the button of its frame. It is of no use while a dialog is open, as on Windows.
-        public static void Close() => Post(() =>
+        public static void Close() => Post(CloseMain);
+
+        static bool closing;
+
+        // The main form handles messages while it closes. A second close in there would take its end from it.
+        static void CloseMain()
         {
-            if (IsInMainLoop)
+            if (!IsInMainLoop || closing)
+                return;
+            closing = true;
+            try
+            {
                 MainV2.instance.Close();
-        });
+            }
+            finally
+            {
+                // a page can have said no
+                closing = false;
+            }
+        }
 
         // For a system that shuts down, with nobody there to answer: what is asked stays unanswered. A page can
         // ask as it closes too, so this is called again and again until the end.
@@ -80,13 +95,8 @@ namespace MissionPlannerLinux
         {
             if (Forms().LastOrDefault(form => form.Modal) is { } dialog)
                 dialog.Close();
-            else if (IsInMainLoop && !closing)
-            {
-                closing = true;
-                MainV2.instance.Close();
-            }
+            else
+                CloseMain();
         });
-
-        static bool closing;
     }
 }
