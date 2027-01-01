@@ -140,6 +140,7 @@ internal class StartupHook
                     var tab = FlightData.instance.TabListOriginal.First(page => page.Name == "tabDroneID");
                     FlightData.instance.tabControlactions.TabPages.Add(tab);
                     FlightData.instance.tabControlactions.SelectedTab = tab;
+                    Console.WriteLine("opened by Drone ID: " + tab.Controls.Cast<Control>().Single(page => page.Visible).GetType().Name);
                 });
                 Thread.Sleep(1000);
                 Picture("Drone ID");
@@ -192,10 +193,10 @@ internal class StartupHook
     static void Picture(string name) => System.Diagnostics.Process.Start("import", new[]
         { "-window", "root", Environment.GetEnvironmentVariable("PICTURES") + "/plugin " + name + ".png" }).WaitForExit();
 
-    // The plugin for Drone ID tells a new user something as it loads.
+    // The plugin for Drone ID tells a new user something as it loads. No other question is expected then.
     static void Answer()
     {
-        if (Dialog() is { IsHandleCreated: true } dialog)
+        if (Dialog() is { IsHandleCreated: true } dialog && dialog.Controls.Cast<Control>().Any(c => c.Text.Contains("Drone ID")))
             dialog.BeginInvoke((Action) dialog.Close);
     }
 

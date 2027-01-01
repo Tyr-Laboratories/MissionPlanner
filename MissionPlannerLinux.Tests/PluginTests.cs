@@ -57,9 +57,17 @@ public class UsersPlugin : MissionPlanner.Plugin.Plugin
             Assert.IsFalse(said.Contains("Failed to load plugin"));
         }
 
-        [TestMethod]
-        public void EachOpensItsWindow() => Assert.IsFalse(said.Contains("nothing opened by"),
-            string.Join("\n", said.Split('\n').Where(line => line.Contains("opened by"))));
+        // MavlinkMessagePlugin has none.
+        [DataTestMethod]
+        [DataRow("SimpleGrid", "Grid")]
+        [DataRow("Survey (Gridv2)", "Survey (Gridv2)")]
+        [DataRow("Face Map", "FaceMap")]
+        [DataRow("Make Terrain DAT", "Terrain DAT")]
+        [DataRow("Obtain From Module", "")]
+        [DataRow("Stats", "Browse For Folder")]
+        [DataRow("Drone ID", "OpenDroneID_UI")]
+        public void EachOpensItsWindow(string plugin, string window) =>
+            StringAssert.Contains(said, "\nopened by " + plugin + ": " + window + "\n");
 
         [TestMethod]
         public void AUsersPluginLoads() => StringAssert.Contains(said, "\nusers item\n");

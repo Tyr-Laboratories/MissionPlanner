@@ -57,6 +57,7 @@ namespace MissionPlannerLinux.Tests
         public string Ready()
         {
             App.Wait(() => Said.Contains("\nready\n") || process.HasExited, 50, "it did not start");
+            Assert.IsFalse(process.HasExited, "it has ended");
             return Said;
         }
 
