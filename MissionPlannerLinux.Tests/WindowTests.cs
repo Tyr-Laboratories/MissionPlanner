@@ -421,6 +421,8 @@ namespace MissionPlannerLinux.Tests
                 return bytes / 1000000;
             }
 
+            // what the test before this one drew goes too, and then there is room for 100 MB of pictures
+            App.Wait(() => Used() < Hwnd.Gpu.GetResourceCacheLimit() / 1000000 - 110, 10, "no room");
             App.Settle();
             var before = Used();
             var box = new PictureBox { Size = new Size(800, 800) };
