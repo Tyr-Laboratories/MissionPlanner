@@ -7,8 +7,7 @@ using SkiaSharp;
 
 namespace MissionPlannerLinux
 {
-    // Lays the forms over one another for a frame: the open ones in their order, menus and lists on top, and the
-    // text cursor last.
+    // Lays the windows over one another for a frame, and the text cursor on top.
     sealed class Composer
     {
         // A page that opens is shown once all of it is painted, or there would be holes in it. What is not painted
@@ -23,7 +22,7 @@ namespace MissionPlannerLinux
 
         public bool Draw(SKCanvas canvas)
         {
-            var windows = Windows();
+            var windows = XplatUIMine.WindowsInOrder();
             if (!Painted(windows))
                 return false;
 
@@ -43,19 +42,6 @@ namespace MissionPlannerLinux
                 using (var paint = new SKPaint { Color = SKColors.White, BlendMode = SKBlendMode.Difference })
                     canvas.DrawRect(SKRect.Create(at.X, at.Y, at.Width, at.Height), paint);
             return true;
-        }
-
-        static List<Hwnd> Windows()
-        {
-            var forms = Planner.Forms();
-            List<Hwnd> top;
-            lock (Hwnd.windows)
-                top = Hwnd.windows.Values.OfType<Hwnd>()
-                    .Where(w => w.parent == null && w.Mapped && w.Visible && !w.zombie).Distinct().ToList();
-            int Order(Hwnd window) =>
-                window.topmost ? int.MaxValue : Array.IndexOf(forms, Control.FromHandle(window.client_window) as Form);
-            return top.Select(window => (window, order: Order(window))).Where(w => w.order >= 0)
-                .OrderBy(w => w.order).Select(w => w.window).ToList();
         }
 
         bool Painted(List<Hwnd> windows)

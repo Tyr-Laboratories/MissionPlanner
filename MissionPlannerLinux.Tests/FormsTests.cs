@@ -341,6 +341,53 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // A page with settings is scrolled with the mouse over them.
+        [TestMethod]
+        public void TheWheelTurnsOnlyAValueThatHasTheFocus()
+        {
+            var page = new Panel { Size = new Size(300, 300), AutoScroll = true };
+            var list = new ComboBox { Bounds = new Rectangle(10, 100, 100, 20), DropDownStyle = ComboBoxStyle.DropDownList };
+            list.Items.AddRange(new object[] { "a", "b", "c" });
+            list.SelectedIndex = 1;
+            var number = new NumericUpDown { Bounds = new Rectangle(10, 100, 100, 20), Value = 50, Visible = false };
+            var off = new NumericUpDown { Bounds = new Rectangle(10, 100, 100, 20), Value = 50, Enabled = false, Visible = false };
+            var slider = new TrackBar { Bounds = new Rectangle(10, 100, 100, 20), Maximum = 10, Value = 5, Visible = false };
+            var other = new TextBox { Location = new Point(10, 2000) };
+            page.Controls.AddRange(new Control[] { list, number, off, slider, other });
+            var form = new Form { ClientSize = new Size(600, 600) };
+            form.Controls.Add(page);
+            using (var forms = FormsThread.Run(form))
+            {
+                int Turn(Control over)
+                {
+                    forms.Ask(() =>
+                    {
+                        foreach (Control control in page.Controls)
+                            control.Visible = control == over || control == other;
+                        page.AutoScrollPosition = Point.Empty;
+                        return 0;
+                    });
+                    MoveMouse(forms, over, 20, 10);
+                    Mouse(forms, Msg.WM_MOUSEWHEEL, over, 20, 10, -120 << 16);
+                    return forms.Ask(() => -page.AutoScrollPosition.Y);
+                }
+
+                forms.Ask(() => other.Focus());
+                foreach (var control in new Control[] { list, number, off, slider })
+                    Assert.IsTrue(Turn(control) > 0, "the page stays, over " + control.GetType().Name);
+                Assert.AreEqual((1, 50, 50, 5), forms.Ask(() => (list.SelectedIndex, (int) number.Value, (int) off.Value, slider.Value)));
+                forms.Ask(() =>
+                {
+                    page.AutoScrollPosition = Point.Empty;
+                    number.Visible = true;
+                    return number.Focus();
+                });
+                MoveMouse(forms, number, 20, 10);
+                Mouse(forms, Msg.WM_MOUSEWHEEL, number, 20, 10, -120 << 16);
+                Assert.AreEqual(49, forms.Ask(() => (int) number.Value), "with the focus");
+            }
+        }
+
         [TestMethod]
         public void TheProgramEndsWhenItsFormClosesInsideADialog()
         {

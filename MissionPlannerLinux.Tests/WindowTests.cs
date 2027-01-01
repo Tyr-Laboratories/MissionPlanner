@@ -161,6 +161,81 @@ namespace MissionPlannerLinux.Tests
             });
         }
 
+        // N is a form, T is one that stays on top, in the order they open. What is seen is what gets the click.
+        [DataTestMethod]
+        [DataRow("NN", 1)]
+        [DataRow("TN", 0)]
+        [DataRow("NTN", 1)]
+        [DataRow("TTTTTT", 5)]
+        public void TheFormThatIsSeenGetsTheClick(string kinds, int seen)
+        {
+            var clicked = -1;
+            Form[] forms = null;
+            App.Do(() =>
+            {
+                forms = kinds.Select((kind, i) => new Form
+                {
+                    StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(600, 400, 300, 200),
+                    TopMost = kind == 'T'
+                }).ToArray();
+                for (var i = 0; i < forms.Length; i++)
+                {
+                    var number = i;
+                    var page = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(200, 40 * i, 0) };
+                    page.MouseDown += (s, e) => clicked = number;
+                    forms[i].Controls.Add(page);
+                    forms[i].Show();
+                }
+            });
+            try
+            {
+                App.Settle();
+                using (var picture = App.Picture("on-top.png"))
+                    Assert.AreEqual(new SKColor(200, (byte) (40 * seen), 0), picture.GetPixel(750, 500));
+                App.X("mousemove 750 500 click 1");
+                App.Settle();
+                Assert.AreEqual(seen, clicked);
+            }
+            finally
+            {
+                App.Do(() => Array.ForEach(forms, form => form.Close()));
+            }
+        }
+
+        [TestMethod]
+        public void AnOpenListTakesTheWheel()
+        {
+            WithBoxes((first, second) =>
+            {
+                ComboBox list = null;
+                NumericUpDown number = null;
+                App.Do(() =>
+                {
+                    list = new ComboBox { Bounds = new Rectangle(20, 5, 200, 20), DropDownStyle = ComboBoxStyle.DropDownList };
+                    list.Items.AddRange(Enumerable.Range(0, 100).Select(i => (object) ("number " + i)).ToArray());
+                    list.SelectedIndex = 10;
+                    number = new NumericUpDown { Bounds = new Rectangle(20, 90, 200, 20), Value = 50 };
+                    first.Parent.Controls.AddRange(new Control[] { list, number });
+                    first.Hide();
+                });
+                App.Settle();
+                App.X("mousemove " + App.Middle(list) + " click 1");
+                App.Settle();
+                App.X("mousemove " + App.Middle(number));
+                App.Settle();
+                using (var before = App.Picture("list.png"))
+                {
+                    App.X("click 5");
+                    App.Settle();
+                    using (var after = App.Picture("list-turned.png"))
+                        Assert.IsTrue(App.Difference(before, after) > 0.0005, "the list stays");
+                }
+
+                Assert.AreEqual((10, 50), App.Ask(() => (list.SelectedIndex, (int) number.Value)));
+                App.X("key Escape");
+            });
+        }
+
         [TestMethod]
         public void ASecondWindowHasAFrame()
         {
