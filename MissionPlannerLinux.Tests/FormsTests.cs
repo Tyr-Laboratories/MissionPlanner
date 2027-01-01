@@ -471,6 +471,15 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // The phones have a list's entries and the scroll bars as wide as a finger.
+        [TestMethod]
+        public void SizesAreForAMouse()
+        {
+            using (var list = new ComboBox { Font = new Font("Liberation Sans", 8.25f) })
+                Assert.IsTrue(list.ItemHeight < 20, list.ItemHeight + " for an entry");
+            Assert.AreEqual((16, 16), (SystemInformation.VerticalScrollBarWidth, SystemInformation.HorizontalScrollBarHeight));
+        }
+
         // .NET gives no path for a folder that is not there, and a new user has neither Desktop nor Documents.
         [DataTestMethod]
         [DataRow(typeof(OpenFileDialog))]
