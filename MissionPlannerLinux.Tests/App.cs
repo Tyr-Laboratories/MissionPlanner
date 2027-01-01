@@ -43,12 +43,18 @@ namespace MissionPlannerLinux.Tests
 
         public static void Do(Action action) => MainV2.instance.Invoke(action);
 
-        public static void Wait(Func<bool> sooner, int seconds = 5, string what = "it took too long") =>
-            Assert.IsTrue(SpinWait.SpinUntil(() =>
-            {
-                Thread.Sleep(20);
-                return sooner();
-            }, seconds * 1000), what);
+        public static void Wait(Func<bool> sooner, int seconds = 5, string what = "it took too long")
+        {
+            if (SpinWait.SpinUntil(() =>
+                {
+                    Thread.Sleep(20);
+                    return sooner();
+                }, seconds * 1000))
+                return;
+            // for whoever looks for the cause
+            Picture("failed.png").Dispose();
+            Assert.Fail(what);
+        }
 
         // until Mission Planner's thread has done all that waits for it, and the window has shown it
         public static void Settle()
