@@ -21,6 +21,8 @@
     <AssemblyName>MissionPlannerLib</AssemblyName>
     <!-- LibDesktop is for what only a desktop has. Give it on the command line. -->
     <DefineConstants Condition="'$(LibDesktop)' == 'true'">$(DefineConstants);LIBDESKTOP</DefineConstants>
+    <!-- Given on the command line, each build of the same source is the same. -->
+    <DefineConstants Condition="'$(Deterministic)' == 'true'">$(DefineConstants);DETERMINISTIC</DefineConstants>
   </PropertyGroup>
 
  <ItemGroup>

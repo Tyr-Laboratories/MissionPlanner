@@ -28,5 +28,10 @@ using System.Runtime.InteropServices;
 //      Build Number
 //      Revision
 //
+#if DETERMINISTIC
+// the other one has the time in it
+[assembly: AssemblyVersion("1.3.83")]
+#else
 [assembly: AssemblyVersion("1.3.*")]
+#endif
 [assembly: AssemblyFileVersion("1.3.83")]
