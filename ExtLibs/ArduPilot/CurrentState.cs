@@ -4676,7 +4676,7 @@ namespace MissionPlanner
         {
             lock (this)
             {
-                if (DateTime.Now > lastupdate.AddMilliseconds(50) || updatenow) // 20 hz
+                if (Math.Abs((DateTime.Now - lastupdate).TotalMilliseconds) > 50 || updatenow) // 20 hz
                 {
                     lastupdate = DateTime.Now;
 

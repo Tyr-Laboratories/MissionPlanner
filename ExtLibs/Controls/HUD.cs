@@ -1303,7 +1303,7 @@ namespace MissionPlanner.Controls
                 return;
 
             // in a new size there is nothing yet of the last paint
-            if ((DateTime.Now - starttime).TotalMilliseconds < 30 && (_bgimage == null) && paintedsize == Size)
+            if (Math.Abs((DateTime.Now - starttime).TotalMilliseconds) < 30 && (_bgimage == null) && paintedsize == Size)
             {
                 //Console.WriteLine("ms "+(DateTime.Now - starttime).TotalMilliseconds);
                 //e.Graphics.DrawImageUnscaled(objBitmap, 0, 0);

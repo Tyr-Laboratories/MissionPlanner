@@ -3521,6 +3521,7 @@ namespace MissionPlanner.GCSViews
             DateTime transponderUpdate = DateTime.Now;
 
             DateTime tsreal = DateTime.Now;
+            DateTime turn = DateTime.Now;
             double taketime = 0;
             double timeerror = 0;
 
@@ -3551,6 +3552,11 @@ namespace MissionPlanner.GCSViews
                     threadrun = false;
                     break;
                 }
+
+                // with the clock set back, what waits for a time would stand still until that comes again
+                if (DateTime.Now < turn)
+                    tracklast = tunning = mapupdate = vidrec = waypoints = updatescreen = transponderUpdate = DateTime.Now;
+                turn = DateTime.Now;
 
                 try
                 {
@@ -5602,8 +5608,8 @@ namespace MissionPlanner.GCSViews
 
         private void updateBindingSource()
         {
-            //  run at 10 hz.
-            if (lastscreenupdate.AddMilliseconds(100) < DateTime.UtcNow)
+            //  run at 10 hz, also when the clock was set back
+            if (Math.Abs((DateTime.UtcNow - lastscreenupdate).TotalMilliseconds) > 100)
             {
                 lock (updateBindingSourcelock)
                 {

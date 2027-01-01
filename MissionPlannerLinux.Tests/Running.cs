@@ -14,17 +14,29 @@ namespace MissionPlannerLinux.Tests
         // as it was built
         public static readonly string Folder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../bin/Release/linux"));
 
-        readonly string home = App.NewHome();
+        readonly string home;
         readonly StringBuilder said = new StringBuilder();
         readonly Process process;
 
-        public Running(string state, string folder = null)
+        // It can have a clock that the test sets, by what it writes into the file of that name.
+        public Running(string state, string folder = null, string connections = "[]", string clock = null,
+            string settings = "")
         {
+            home = App.NewHome(connections, settings);
             var start = new ProcessStartInfo(Path.Combine(folder ?? Folder, "MissionPlanner"))
                 { RedirectStandardOutput = true, RedirectStandardError = true };
             start.Environment["XDG_DATA_HOME"] = home;
             start.Environment["STATE"] = state;
             start.Environment["DOTNET_STARTUP_HOOKS"] = typeof(Running).Assembly.Location;
+            if (clock != null)
+            {
+                start.Environment["LD_PRELOAD"] = Directory.GetFiles("/usr/lib", "libfaketime.so.1",
+                    new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })[0];
+                start.Environment["FAKETIME_TIMESTAMP_FILE"] = clock;
+                // it reads the file once a second, and lets waits alone
+                start.Environment["FAKETIME_CACHE_DURATION"] = start.Environment["FAKETIME_DONT_FAKE_MONOTONIC"] = "1";
+            }
+
             process = Process.Start(start);
             // kept for whoever looks for the cause of a failure
             var log = TextWriter.Synchronized(new StreamWriter(Path.Combine(

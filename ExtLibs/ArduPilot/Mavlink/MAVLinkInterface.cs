@@ -5172,7 +5172,7 @@ Mission Planner waits for 2 valid heartbeat packets before connecting
                 }
 
                 // update packet loss statistics
-                if (!logreadmode && mav.packetlosttimer.AddSeconds(5) < DateTime.UtcNow)
+                if (!logreadmode && Math.Abs((DateTime.UtcNow - mav.packetlosttimer).TotalSeconds) > 5)
                 {
                     mav.packetlosttimer = DateTime.UtcNow;
                     mav.packetslost = (mav.packetslost * 0.8f);

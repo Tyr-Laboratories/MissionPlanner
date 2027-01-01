@@ -17,13 +17,13 @@ namespace MissionPlannerLinux.Tests
 
         public static bool IsAlive => thread.IsAlive;
 
-        // Settings of its own, with which nothing goes to Google and no port is taken.
-        public static string NewHome()
+        // Settings of its own, with which nothing goes to Google and no port is taken but for these connections.
+        public static string NewHome(string connections = "[]", string settings = "")
         {
             var home = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName())).FullName;
             Directory.CreateDirectory(home + "/Mission Planner");
             File.WriteAllText(home + "/Mission Planner/config.xml",
-                "<Config><analyticsoptout>True</analyticsoptout><AutoConnect>[]</AutoConnect></Config>");
+                "<Config><analyticsoptout>True</analyticsoptout><AutoConnect>" + connections + "</AutoConnect>" + settings + "</Config>");
             return home;
         }
 

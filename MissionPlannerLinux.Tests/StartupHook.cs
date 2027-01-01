@@ -104,6 +104,27 @@ internal class StartupHook
                     MainV2.View.ShowScreen("Asks");
                 });
                 break;
+            case "clock":
+                // the aircraft banks and flies on, before and after the clock is set back
+                var clock = Environment.GetEnvironmentVariable("FAKETIME_TIMESTAMP_FILE");
+                foreach (var (time, roll) in new[] { ("+0", 10), ("-1h", 20) })
+                {
+                    System.IO.File.WriteAllText(clock, time);
+                    var waits = System.Diagnostics.Stopwatch.StartNew();
+                    var place = 47 + roll / 100.0;
+                    do
+                    {
+                        Thread.Sleep(100);
+                        var at = MainV2.comPort.MAV.cs;
+                        (at.roll, at.lat, at.lng) = (roll, place, 8);
+                    // the map's turn in the page's loop leaves its place there
+                    } while (waits.ElapsedMilliseconds < 2000 || waits.ElapsedMilliseconds < 15000 &&
+                             (FlightData.myhud.roll != roll || adsb.CurrentPosition.Lat != place));
+
+                    Console.WriteLine($"at {DateTime.Now:HH} h roll {FlightData.myhud.roll} lat {adsb.CurrentPosition.Lat}");
+                }
+
+                break;
             case "pages":
                 foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
                 {

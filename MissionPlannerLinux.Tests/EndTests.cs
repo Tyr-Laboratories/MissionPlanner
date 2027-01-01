@@ -72,6 +72,25 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void TerminatedWhenAPageAsksAsItCloses() => StringAssert.Contains(Terminated("page"), "answer None");
 
+        // An hour back. What waits for a time would stand still until that comes again.
+        [TestMethod]
+        public void GoesOnWhenTheClockIsSetBack()
+        {
+            var clock = Path.GetTempFileName();
+            File.WriteAllText(clock, "+0");
+            var program = new Running("clock", clock: clock);
+            try
+            {
+                var said = program.Ready();
+                StringAssert.Contains(said, "roll 10 lat 47.1");
+                StringAssert.Contains(said, "roll 20 lat 47.2");
+            }
+            finally
+            {
+                program.Kill();
+            }
+        }
+
         [TestMethod]
         public void WritesNothingBesideItself()
         {
