@@ -397,6 +397,37 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // As RangeControl does with the slider of a parameter.
+        [TestMethod]
+        public void AHandlerCanKeepAValueFromTheWheel()
+        {
+            var number = new NumericUpDown { Value = 50 };
+            var slider = new TrackBar { Location = new Point(0, 50), Maximum = 10, Value = 5 };
+            var calls = 0;
+            var form = new Form { ClientSize = new Size(600, 600) };
+            foreach (var control in new Control[] { number, slider })
+            {
+                control.MouseWheel += (s, e) =>
+                {
+                    ((HandledMouseEventArgs) e).Handled = true;
+                    calls++;
+                };
+                form.Controls.Add(control);
+            }
+
+            using (var forms = FormsThread.Run(form))
+            {
+                foreach (var control in new Control[] { number, slider })
+                {
+                    forms.Ask(() => control.Focus());
+                    MoveMouse(forms, control, 20, 10);
+                    Mouse(forms, Msg.WM_MOUSEWHEEL, control, 20, 10, -120 << 16);
+                }
+
+                Assert.AreEqual((50, 5, 2), forms.Ask(() => ((int) number.Value, slider.Value, calls)));
+            }
+        }
+
         [TestMethod]
         public void TheProgramEndsWhenItsFormClosesInsideADialog()
         {
