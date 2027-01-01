@@ -239,6 +239,74 @@ namespace MissionPlannerLinux.Tests
             });
         }
 
+        // At the right edge a submenu opens to the left, over the menu that it belongs to.
+        [TestMethod]
+        public void ASubmenuLiesOverItsMenu()
+        {
+            var chosen = "";
+            ContextMenuStrip menu = null;
+            ToolStripMenuItem[] items = null;
+            App.Do(() =>
+            {
+                items = Enumerable.Range(0, 4).Select(i => new ToolStripMenuItem("entry of level " + i)).ToArray();
+                for (var i = 0; i < 4; i++)
+                {
+                    var item = items[i];
+                    item.Click += (s, e) => chosen = item.Text;
+                    if (i > 0)
+                        items[i - 1].DropDownItems.Add(item);
+                }
+
+                menu = new ContextMenuStrip();
+                menu.Items.Add(items[0]);
+                menu.Show(new Point(1900, 500));
+            });
+            try
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    App.Settle();
+                    var at = App.Ask(() => items[i].Owner.RectangleToScreen(items[i].Bounds));
+                    App.X("mousemove " + (at.X + at.Width / 2) + " " + (at.Y + at.Height / 2));
+                    Thread.Sleep(500);
+                    App.Picture("submenu.png").Dispose();
+                    if (i == 3)
+                        App.X("click 1");
+                }
+
+                App.Settle();
+                Assert.AreEqual("entry of level 3", chosen);
+            }
+            finally
+            {
+                App.Do(menu.Close);
+            }
+        }
+
+        // The page of an owner that stays on top lies under what it owns.
+        [TestMethod]
+        public void AWindowLiesOverItsOwner()
+        {
+            Form owner = null, owned = null;
+            App.Do(() =>
+            {
+                owner = new Form { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(600, 400, 300, 200), TopMost = true };
+                owned = new Form { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(650, 450, 200, 100), BackColor = Color.Lime };
+                owner.Show();
+                owned.Show(owner);
+            });
+            try
+            {
+                App.Settle();
+                using (var picture = App.Picture("owned.png"))
+                    Assert.AreEqual(SKColors.Lime, picture.GetPixel(750, 510));
+            }
+            finally
+            {
+                App.Do(owner.Close);
+            }
+        }
+
         [TestMethod]
         public void ASecondWindowHasAFrame()
         {

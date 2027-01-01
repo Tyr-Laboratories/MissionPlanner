@@ -379,12 +379,20 @@ namespace MissionPlannerLinux.Tests
                 forms.Ask(() =>
                 {
                     page.AutoScrollPosition = Point.Empty;
-                    number.Visible = true;
-                    return number.Focus();
+                    list.Visible = number.Visible = slider.Visible = true;
+                    list.Location = new Point(10, 20);
+                    slider.Location = new Point(10, 50);
+                    return 0;
                 });
-                MoveMouse(forms, number, 20, 10);
-                Mouse(forms, Msg.WM_MOUSEWHEEL, number, 20, 10, -120 << 16);
-                Assert.AreEqual(49, forms.Ask(() => (int) number.Value), "with the focus");
+                foreach (var control in new Control[] { list, number, slider })
+                {
+                    forms.Ask(() => control.Focus());
+                    MoveMouse(forms, control, 20, 10);
+                    Mouse(forms, Msg.WM_MOUSEWHEEL, control, 20, 10, -120 << 16);
+                }
+
+                Assert.AreEqual((2, 49, 6), forms.Ask(() => (list.SelectedIndex, (int) number.Value, slider.Value)), "with the focus");
+                Assert.AreEqual(0, forms.Ask(() => page.AutoScrollPosition.Y), "the page is scrolled too");
             }
         }
 
