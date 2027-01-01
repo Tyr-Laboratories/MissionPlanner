@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -82,8 +83,10 @@ namespace MissionPlannerLinux.Tests
             try
             {
                 var said = program.Ready();
-                StringAssert.Contains(said, "roll 10 lat 47.1");
-                StringAssert.Contains(said, "roll 20 lat 47.2");
+                var turns = Regex.Matches(said, @"at (\d\d) h (roll .*)");
+                Assert.AreEqual((2, "roll 10 lat 47.1 painted True", "roll 20 lat 47.2 painted True"),
+                    (turns.Count, turns[0].Groups[2].Value, turns[1].Groups[2].Value));
+                Assert.AreNotEqual(turns[0].Groups[1].Value, turns[1].Groups[1].Value, "the clock is as it was");
             }
             finally
             {

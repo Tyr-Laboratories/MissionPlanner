@@ -2559,8 +2559,14 @@ namespace MissionPlanner
 
             PluginThreadrunner.Reset();
 
+            var turn = DateTime.Now;
             while (pluginthreadrun)
             {
+                // with the clock set back, their times would only come again with it
+                if (DateTime.Now < turn)
+                    foreach (var plugin in Plugin.PluginLoader.Plugins.ToArray())
+                        plugin.NextRun = DateTime.Now;
+                turn = DateTime.Now;
                 DateTime minnextrun = DateTime.Now.AddMilliseconds(1000);
                 try
                 {
@@ -2598,7 +2604,7 @@ namespace MissionPlanner
                 var sleepms = (int) ((minnextrun - DateTime.Now).TotalMilliseconds);
                 // max rate is 100 hz - prevent massive cpu usage
                 if (sleepms > 0)
-                    System.Threading.Thread.Sleep(sleepms);
+                    System.Threading.Thread.Sleep(Math.Min(sleepms, 1000));
             }
 
             while (Plugin.PluginLoader.Plugins.Count > 0)

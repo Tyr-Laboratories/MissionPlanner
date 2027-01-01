@@ -3178,7 +3178,7 @@ namespace MissionPlanner.Controls
                 }
                 else if (status == true) // armed
                 {
-                    if ((armedtimer.AddSeconds(8) > DateTime.Now))
+                    if (Math.Abs((DateTime.Now - armedtimer).TotalSeconds) < 8)
                     {
                         var size = calcsize(HUDT.ARMED, fontsize + 20, (SolidBrush)Brushes.Red);
                         drawstring(HUDT.ARMED, font, fontsize + 20, (SolidBrush) Brushes.Red, size.Width / -2/* - 70*/,

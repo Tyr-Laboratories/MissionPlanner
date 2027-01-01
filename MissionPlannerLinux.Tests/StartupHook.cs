@@ -119,9 +119,9 @@ internal class StartupHook
                         (at.roll, at.lat, at.lng) = (roll, place, 8);
                     // the map's turn in the page's loop leaves its place there
                     } while (waits.ElapsedMilliseconds < 2000 || waits.ElapsedMilliseconds < 15000 &&
-                             (FlightData.myhud.roll != roll || adsb.CurrentPosition.Lat != place));
+                             (FlightData.myhud.roll != roll || adsb.CurrentPosition.Lat != place || !Painted()));
 
-                    Console.WriteLine($"at {DateTime.Now:HH} h roll {FlightData.myhud.roll} lat {adsb.CurrentPosition.Lat}");
+                    Console.WriteLine($"at {DateTime.Now:HH} h roll {FlightData.myhud.roll} lat {adsb.CurrentPosition.Lat} painted {Painted()}");
                 }
 
                 break;
@@ -170,6 +170,10 @@ internal class StartupHook
 
         Console.WriteLine("ready");
     }
+
+    // The HUD has been painted in the last second of the clock.
+    static bool Painted() => Math.Abs((DateTime.Now - (DateTime) typeof(HUD).GetField("starttime",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(FlightData.myhud)).TotalSeconds) < 1;
 
     // Clicks on the menu's item with this text, and closes the window that it opens.
     static void Open(string text, ToolStrip menu)

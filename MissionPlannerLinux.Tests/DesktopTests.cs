@@ -7,6 +7,8 @@ using System.Windows.Forms;
 using DotSpatial.Data;
 using IronPython.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MissionPlanner;
+using MissionPlanner.Comms;
 using MissionPlanner.Log;
 using MissionPlanner.Utilities;
 using NetTopologySuite.Geometries;
@@ -34,6 +36,30 @@ namespace MissionPlannerLinux.Tests
                 {
                     Environment.SetEnvironmentVariable("XDG_DATA_HOME", before);
                 }
+        }
+
+        // An aircraft is asked for its data again and again. With the clock set back by an hour, that time is ahead.
+        [TestMethod]
+        public void StreamsAreAskedForWhenTheClockIsSetBack()
+        {
+            using (var port = new MAVLinkInterface { BaseStream = new CommsInjection() })
+            {
+                var asked = 0;
+                port.OnPacketSent += (sender, message) => asked += message.msgid == (uint) MAVLink.MAVLINK_MSG_ID.REQUEST_DATA_STREAM ? 1 : 0;
+                int Ask()
+                {
+                    asked = 0;
+                    port.MAV.cs.UpdateCurrentSettings(state => { }, true, port);
+                    return asked;
+                }
+
+                var all = Ask();
+                Assert.AreNotEqual(0, all);
+                Assert.AreEqual(0, Ask(), "it asks without a pause");
+                typeof(CurrentState).GetField("lastdata", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(port.MAV.cs, DateTime.Now.AddHours(1));
+                Assert.AreEqual(all, Ask());
+            }
         }
 
         [TestMethod]

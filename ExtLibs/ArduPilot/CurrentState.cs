@@ -1272,7 +1272,7 @@ namespace MissionPlanner
         /// </summary>
         public string messageHigh
         {
-            get { if (DateTime.Now > _messageHighTime.AddSeconds(10)) return ""; return _messagehigh.TrimUnPrintable(); }
+            get { if (Math.Abs((DateTime.Now - _messageHighTime).TotalSeconds) > 10) return ""; return _messagehigh.TrimUnPrintable(); }
             set
             {
                 if (value == null || value == "")
@@ -1936,7 +1936,7 @@ namespace MissionPlanner
         {
             get
             {
-                if (lastrssi.AddSeconds(1) > DateTime.Now) return _localsnrdb;
+                if (Math.Abs((DateTime.Now - lastrssi).TotalSeconds) < 1) return _localsnrdb;
                 lastrssi = DateTime.Now;
                 _localsnrdb = (rssi - noise) / 1.9f * 0.5f + _localsnrdb * 0.5f;
                 return _localsnrdb;
@@ -1950,7 +1950,7 @@ namespace MissionPlanner
         {
             get
             {
-                if (lastremrssi.AddSeconds(1) > DateTime.Now) return _remotesnrdb;
+                if (Math.Abs((DateTime.Now - lastremrssi).TotalSeconds) < 1) return _remotesnrdb;
                 lastremrssi = DateTime.Now;
                 _remotesnrdb = (remrssi - remnoise) / 1.9f * 0.5f + _remotesnrdb * 0.5f;
                 return _remotesnrdb;
@@ -4724,7 +4724,9 @@ namespace MissionPlanner
                     }
 
                     // re-request streams
-                    if (!(lastdata.AddSeconds(8) > DateTime.Now) && mavinterface.BaseStream != null &&
+                    // it is set ahead below, and further ahead when the clock was set back
+                    var sincedata = (DateTime.Now - lastdata).TotalSeconds;
+                    if ((sincedata >= 8 || sincedata < -31) && mavinterface.BaseStream != null &&
                         mavinterface.BaseStream.IsOpen)
                     {
                         try
