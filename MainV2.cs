@@ -3561,12 +3561,14 @@ namespace MissionPlanner
                     }
                 };
 
+#if !LIBDESKTOP
                 if (!isHerelink)
                 {
                     ZeroConf.ProbeForMavlink();
 
                     ZeroConf.ProbeForRTSP();
                 }
+#endif
             }
             catch
             {
