@@ -97,18 +97,21 @@ namespace MissionPlannerLinux.Tests
         static SKBitmap Picture(Form form, FormsThread forms)
         {
             Assert.IsTrue(SpinWait.SpinUntil(() => forms.Ask(() => Hwnd.ObjectFromHandle(form.Handle).Queue.Paint.Count) == 0, 5000));
-            return Chip.Ask(() =>
-            {
-                Hwnd.PlayRecorded();
-                var info = new SKImageInfo(form.Width, form.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-                using (var surface = Hwnd.Gpu == null ? SKSurface.Create(info) : SKSurface.Create(Chip.Context, true, info))
-                {
-                    FormsRender.DrawOntoCanvas(form.Handle, surface.Canvas, true);
-                    using (var image = surface.Snapshot())
-                        return SKBitmap.FromImage(image);
-                }
-            });
+            return Picture(form);
         }
+
+        // What a host shows of it now.
+        static SKBitmap Picture(Form form) => Chip.Ask(() =>
+        {
+            Hwnd.PlayRecorded();
+            var info = new SKImageInfo(form.Width, form.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using (var surface = Hwnd.Gpu == null ? SKSurface.Create(info) : SKSurface.Create(Chip.Context, true, info))
+            {
+                FormsRender.DrawOntoCanvas(form.Handle, surface.Canvas, true);
+                using (var image = surface.Snapshot())
+                    return SKBitmap.FromImage(image);
+            }
+        });
 
         static void Save(SKBitmap picture, string name)
         {
@@ -237,6 +240,29 @@ namespace MissionPlannerLinux.Tests
                 Assert.AreEqual(SKColors.Red, picture.GetPixel(200, 170), "below the second");
                 Assert.AreNotEqual(SKColors.Red, picture.GetPixel(70, 100), "under the first");
                 Assert.AreNotEqual(SKColors.Red, picture.GetPixel(200, 100), "under the second");
+            }
+        }
+
+        // A tree does not paint itself when it grows, and leaves that to the system.
+        [DataTestMethod]
+        [DataRow(BorderStyle.None)]
+        [DataRow(BorderStyle.Fixed3D)]
+        public void WhatGrowsIsPainted(BorderStyle border)
+        {
+            var tree = new TreeView { Size = new Size(300, 200), BackColor = Color.Blue, BorderStyle = border };
+            var form = Bare(400, 300, tree);
+            form.BackColor = Color.Red;
+            using (var forms = FormsThread.Run(form))
+            {
+                Picture(form, forms).Dispose();
+                using (var before = forms.Ask(() =>
+                       {
+                           tree.Size = new Size(380, 280);
+                           return Picture(form);
+                       }))
+                    Assert.AreEqual(SKColors.Red, before.GetPixel(350, 250), "its parent, as long as it is not painted");
+                using (var picture = Picture(form, forms))
+                    Assert.AreEqual(SKColors.Blue, picture.GetPixel(350, 250), "the new part");
             }
         }
 

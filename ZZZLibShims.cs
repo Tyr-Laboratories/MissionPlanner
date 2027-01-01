@@ -193,12 +193,13 @@ public class FormsRender
         using (var seen = new SKRegion(SKRectI.Create(x, y, hwnd.ClientRect.Width, hwnd.ClientRect.Height)))
         {
             foreach (var child in list)
-                if (child.HasClient)
-                {
-                    int cx = 0, cy = 0;
-                    XplatUI.driver.ClientToScreen(child.client_window, ref cx, ref cy);
-                    seen.Op(SKRectI.Create(cx, cy, child.ClientRect.Width, child.ClientRect.Height), SKRegionOperation.Difference);
-                }
+            {
+                int cx = 0, cy = 0;
+                XplatUI.driver.ClientToScreen(child.client_window, ref cx, ref cy);
+                var width = Math.Min(child.ClientRect.Width, child.Painted.Width);
+                var height = Math.Min(child.ClientRect.Height, child.Painted.Height);
+                seen.Op(SKRectI.Create(cx, cy, width, height), SKRegionOperation.Difference);
+            }
 
             var parts = new List<SKRectI>();
             using (var each = seen.CreateRectIterator())
