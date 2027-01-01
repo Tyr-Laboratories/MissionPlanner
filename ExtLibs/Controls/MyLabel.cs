@@ -36,11 +36,16 @@ namespace MissionPlanner.Controls
             PaintSurface += OnPaintSurface;
         }
 
-        private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e)
-        {
-     
+#if LIB
+        // straight into the window, as the HUD does
+        protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics._image);
+#endif
 
-            e.Surface.Canvas.DrawRect(ClientRectangle.X, ClientRectangle.Y, ClientRectangle.Width,
+        private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e) => Draw(e.Surface.Canvas);
+
+        private void Draw(SKCanvas canvas)
+        {
+            canvas.DrawRect(ClientRectangle.X, ClientRectangle.Y, ClientRectangle.Width,
                 ClientRectangle.Height, new SKPaint() {Color = BackColor.SKColor(), Style = SKPaintStyle.Fill});
                 
             var paint = Font.SKPaint();
@@ -53,7 +58,7 @@ namespace MissionPlanner.Controls
                 this.Width = (int)textSize;
             }
 
-            e.Surface.Canvas.DrawText(label, 0, Height-2, paint);
+            canvas.DrawText(label, 0, Height-2, paint);
         }
 
         public override string Text
