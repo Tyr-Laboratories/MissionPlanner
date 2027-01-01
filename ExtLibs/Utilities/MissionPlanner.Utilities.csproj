@@ -19,6 +19,10 @@
     <DefineConstants />
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(LibDesktop)' == 'true'">
+    <DefineConstants>$(DefineConstants);LIBDESKTOP</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <Compile Remove="UAVCAN\**" />
     <EmbeddedResource Remove="UAVCAN\**" />

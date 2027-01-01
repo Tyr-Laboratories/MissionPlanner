@@ -34,7 +34,7 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void ListensOnThisMachineAlone()
         {
-            var program = new Running("pages", connections: Connections);
+            var program = new Running("ground", connections: Connections);
             try
             {
                 var heard = new HashSet<string>();
@@ -87,7 +87,8 @@ namespace MissionPlannerLinux.Tests
         public void StartsWithNoNetwork()
         {
             Assert.IsTrue(started < TimeSpan.FromSeconds(20), started.ToString());
-            SpinWait.SpinUntil(() => since.Elapsed > TimeSpan.FromSeconds(35));
+            while (since.Elapsed < started + TimeSpan.FromSeconds(30))
+                Thread.Sleep(100);
             Assert.AreEqual("MainV2", App.Ask(() => string.Join(", ", Application.OpenForms.Cast<Form>().Select(form => form.Name))));
         }
     }

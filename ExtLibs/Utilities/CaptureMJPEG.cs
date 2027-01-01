@@ -17,7 +17,11 @@ namespace MissionPlanner.Utilities
 
         static Thread asyncthread;
         static bool running = false;
+#if LIBDESKTOP
+        public static string URL = "";
+#else
         public static string URL = @"http://127.0.0.1:56781/map.jpg";
+#endif
 
         static DateTime lastimage = DateTime.Now;
         static int fps = 0;

@@ -4659,6 +4659,7 @@ namespace MissionPlanner.GCSViews
 
         public void lnk_kml_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
+#if !LIBDESKTOP
             try
             {
                 Process.Start(new ProcessStartInfo("http://127.0.0.1:56781/network.kml") { UseShellExecute = true });
@@ -4667,6 +4668,7 @@ namespace MissionPlanner.GCSViews
             {
                 CustomMessageBox.Show("Failed to open url http://127.0.0.1:56781/network.kml");
             }
+#endif
         }
 
         public void loadAndAppendToolStripMenuItem_Click(object sender, EventArgs e)

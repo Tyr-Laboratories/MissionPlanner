@@ -5082,11 +5082,7 @@ namespace MissionPlanner.GCSViews
         {
             string url = Settings.Instance["mjpeg_url"] != null
                 ? Settings.Instance["mjpeg_url"]
-#if LIBDESKTOP
-                : "";
-#else
-                : @"http://127.0.0.1:56781/map.jpg";
-#endif
+                : CaptureMJPEG.URL;
 
             if (DialogResult.OK == InputBox.Show("Mjpeg url", "Enter the url to the mjpeg source url", ref url))
             {

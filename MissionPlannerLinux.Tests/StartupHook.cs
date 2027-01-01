@@ -146,6 +146,7 @@ internal class StartupHook
                 Console.WriteLine($"after {lost.Elapsed.TotalSeconds:0} s link {MainV2.comPort.MAV.cs.linkqualitygcs}% {MainV2.comPort.MAV.cs.messageHigh}");
                 break;
             case "pages":
+            case "ground":
                 foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
                 {
                     Do(() => MainV2.View.ShowScreen(name));
