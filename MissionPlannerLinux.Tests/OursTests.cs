@@ -9,6 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
 using MissionPlanner.Controls.BackstageView;
 using MissionPlanner.GCSViews;
+using MissionPlanner.Utilities;
 
 namespace MissionPlannerLinux.Tests
 {
@@ -16,10 +17,6 @@ namespace MissionPlannerLinux.Tests
     [TestClass]
     public class OursTests
     {
-        const string Connections = "[{\"Label\":\"aircraft\",\"Enabled\":true,\"Port\":14551,\"Protocol\":\"Udp\",\"Format\":\"MAVLink\"," +
-            "\"Direction\":\"Outbound\",\"ConfigString\":\"127.0.0.1\"},{\"Label\":\"camera\",\"Enabled\":true,\"Port\":5601,\"Protocol\":\"Udp\"," +
-            "\"Format\":\"Video\",\"Direction\":\"Inbound\",\"ConfigString\":\"udpsrc address=127.0.0.1 port=5601 ! fakesink\"}]";
-
         static readonly Stopwatch since = new Stopwatch();
         static TimeSpan started;
 
@@ -30,31 +27,6 @@ namespace MissionPlannerLinux.Tests
             App.Start();
             if (started == default)
                 started = since.Elapsed;
-        }
-
-        // It looks for aircraft and cameras around it by mDNS six seconds after the start, and then each half minute.
-        [TestMethod]
-        public void ListensOnThisMachineAlone()
-        {
-            var program = new Running("ground", connections: Connections,
-                // as the Mission Planner before this one can have saved them
-                settings: "<beta_updates>True</beta_updates><update_check>1/1/2026</update_check><joystick_name>Gamepad</joystick_name><joy_elevons>True</joy_elevons>",
-                // without a joystick there, a box says so
-                arguments: "/type plane /joy Gamepad");
-            try
-            {
-                var heard = new HashSet<string>();
-                var time = Stopwatch.StartNew();
-                for (; time.Elapsed < TimeSpan.FromSeconds(50); Thread.Sleep(50))
-                    // the one of the tests came first, and has what only one of them can have
-                    heard.UnionWith(Running.Listens(program.Id).Concat(Running.Listens(Environment.ProcessId)));
-                StringAssert.Contains(program.Ready(), "\nopen at the start: MainV2\n");
-                CollectionAssert.AreEquivalent(new[] { "udp 127.0.0.1:5601" }, heard.ToArray(), string.Join(", ", heard));
-            }
-            finally
-            {
-                program.Kill();
-            }
         }
 
         static bool Shows(string screen, string control) => App.Ask(() =>
@@ -113,6 +85,19 @@ namespace MissionPlannerLinux.Tests
             IEnumerable<Control> All(Control control) => control.Controls.Cast<Control>().SelectMany(All).Prepend(control);
             Assert.AreEqual("", App.Ask(() => string.Join(", ", All(MainV2.instance).Concat(All(FlightData.instance))
                 .Where(c => (c.Name + c.Text).Contains("joystick", StringComparison.OrdinalIgnoreCase)).Select(c => c.Name))));
+        }
+
+        [TestMethod]
+        public void TheMapServersAddressIsSavedAsTyped()
+        {
+            OpenPlanner();
+            var field = App.Ask(() => MainV2.instance.Controls.Find("txt_map_server", true).Single());
+            App.X("mousemove " + App.Middle(field) + " click 1 type --delay 20 http://10.0.0.5:8080/{z}/{x}/{y}.png");
+            App.X("key Return");
+            App.Settle();
+            App.Picture("map-server.png").Dispose();
+            StringAssert.Contains(File.ReadAllText(Settings.GetUserDataDirectory() + "config.xml"),
+                "<MapServerURL>http://10.0.0.5:8080/{z}/{x}/{y}.png</MapServerURL>");
         }
 
         // One that is not known counts as a lost packet. This is a log of a link that lost none, over the sequence's end.

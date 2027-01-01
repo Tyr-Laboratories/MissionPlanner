@@ -1202,6 +1202,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 if (said.Text != "" || url == CustomMapServer.Url)
                     return;
                 Settings.Instance["MapServerURL"] = url;
+                // a power cut does not take it, and other programs can follow it
+                Settings.Instance.Save();
                 CustomMapServer.Use(url);
                 FlightPlanner.ReloadMaps(map => map == CustomMapServer.Instance);
             };
