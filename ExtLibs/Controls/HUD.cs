@@ -2044,31 +2044,30 @@ namespace MissionPlanner.Controls
                     opengl = false;
                 }
 
-                if (_bgimage != null)
+                // the whole look at the picture is under the lock: a video can end at any time
+                lock (this._bgimagelock)
                 {
-                    bgon = false;
-                    lock (this._bgimagelock)
-                    lock (_bgimage)
+                    bgon = _bgimage == null;
+                    if (!bgon)
                     {
-                        try
+                        lock (_bgimage)
                         {
-                            graphicsObject.DrawImage(_bgimage, 0, 0, this.Width, this.Height);
+                            try
+                            {
+                                graphicsObject.DrawImage(_bgimage, 0, 0, this.Width, this.Height);
+                            }
+                            catch (Exception ex)
+                            {
+                                log.Error(ex);
+                                _bgimage = null;
+                            }
                         }
-                        catch (Exception ex)
-                        {
-                            log.Error(ex);
-                            _bgimage = null;
-                        }
-                    }
-
-                    if (hudon == false)
-                    {
-                        return;
                     }
                 }
-                else
+
+                if (!bgon && hudon == false)
                 {
-                    bgon = true;
+                    return;
                 }
 
                 // localize it

@@ -152,10 +152,62 @@ namespace MissionPlannerLinux.Tests
             Assert.IsTrue(SpinWait.SpinUntil(() => Threads() <= threads + 2, 2000), threads + " threads became " + Threads());
         }
 
+        sealed class CountingHud : HUD
+        {
+            public int WithVideo;
+
+            protected override void OnPaint(System.Windows.Forms.PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                if (bgimage != null)
+                    WithVideo++;
+            }
+        }
+
+        // A video ends between the HUD's look at its picture and the drawing of it.
+        [TestMethod]
+        public void TheHudDrawsAWholeFrameWhenTheVideoEnds()
+        {
+            var errors = new log4net.Appender.MemoryAppender();
+            var logger = (log4net.Repository.Hierarchy.Logger) log4net.LogManager.GetLogger(typeof(HUD)).Logger;
+            logger.Repository.Configured = true;
+            logger.AddAppender(errors);
+            try
+            {
+                var hud = new HUD { Size = new Size(320, 240), opengl = false };
+                var form = new System.Windows.Forms.Form();
+                form.Controls.Add(hud);
+                using (var forms = FormsThread.Run(form))
+                using (var picture = new Bitmap(4, 4))
+                {
+                    var end = false;
+                    var video = new Thread(() =>
+                    {
+                        while (!Volatile.Read(ref end))
+                        {
+                            hud.bgimage = picture;
+                            hud.bgimage = null;
+                        }
+                    });
+                    video.Start();
+                    Thread.Sleep(3000);
+                    Volatile.Write(ref end, true);
+                    video.Join();
+                }
+            }
+            finally
+            {
+                logger.RemoveAppender(errors);
+            }
+
+            var wrong = errors.GetEvents().Select(e => e.RenderedMessage).Where(m => m.Contains("Exception")).ToList();
+            Assert.AreEqual(0, wrong.Count, wrong.FirstOrDefault());
+        }
+
         [TestMethod]
         public void StopAndStartWhileTheHudDraws()
         {
-            var hud = new HUD { Size = new Size(320, 240), opengl = false };
+            var hud = new CountingHud { Size = new Size(320, 240), opengl = false };
             var form = new System.Windows.Forms.Form();
             form.Controls.Add(hud);
             var video = new GStreamer();
@@ -171,6 +223,7 @@ namespace MissionPlannerLinux.Tests
                 Assert.IsTrue(SpinWait.SpinUntil(() => hud.bgimage != null, 5000), "no picture");
                 video.Stop();
                 Assert.IsNull(hud.bgimage, "the last picture stays");
+                Assert.IsTrue(hud.WithVideo > 20, hud.WithVideo + " paints with a picture");
             }
         }
     }
