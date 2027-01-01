@@ -515,6 +515,22 @@ namespace MissionPlannerLinux.Tests
             Assert.IsFalse(Directory.Exists(".mono"));
         }
 
+        // A dialog that closes activates the one under it, which can be gone.
+        [TestMethod]
+        public void AFormThatIsGoneIsNotActivated()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+                forms.Ask(() =>
+                {
+                    var form = new Form();
+                    form.Show();
+                    var handle = form.Handle;
+                    form.Dispose();
+                    XplatUI.driver.Activate(handle);
+                    return 0;
+                });
+        }
+
         [TestMethod]
         public void TheHostCanListTheForms()
         {

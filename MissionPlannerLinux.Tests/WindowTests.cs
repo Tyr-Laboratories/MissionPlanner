@@ -305,6 +305,7 @@ namespace MissionPlannerLinux.Tests
             }
             finally
             {
+                App.Do(owned.Close);
                 App.Do(owner.Close);
             }
         }
@@ -401,6 +402,96 @@ namespace MissionPlannerLinux.Tests
             {
                 App.X("mouseup 1");
                 App.Do(form.Close);
+            }
+        }
+
+        // The one that is clicked or called comes to the front, with what it owns. The main form stays behind them,
+        // since it would hide them all.
+        [TestMethod]
+        public void AWindowComesToTheFront()
+        {
+            Form first = null, second = null, owned = null;
+            App.Do(() =>
+            {
+                Form At(int x, int y, int width, int height, Color color) => new Form
+                    { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(x, y, width, height), BackColor = color };
+                first = At(600, 400, 300, 200, Color.Lime);
+                second = At(700, 450, 300, 200, Color.Red);
+                owned = At(780, 500, 100, 80, Color.Blue);
+                first.Show();
+                owned.Show(first);
+                second.Show();
+            });
+            (SKColor, SKColor) Seen()
+            {
+                App.Settle();
+                using (var picture = App.Picture("front.png"))
+                    return (picture.GetPixel(750, 500), picture.GetPixel(830, 550));
+            }
+
+            try
+            {
+                Assert.AreEqual((SKColors.Red, SKColors.Red), Seen(), "as they opened");
+                App.X("mousemove 650 500 click 1");
+                Assert.AreEqual((SKColors.Lime, SKColors.Blue), Seen(), "clicked");
+                App.Do(second.BringToFront);
+                Assert.AreEqual((SKColors.Red, SKColors.Red), Seen(), "brought to the front");
+                App.Do(first.Activate);
+                Assert.AreEqual((SKColors.Lime, SKColors.Blue), Seen(), "activated");
+                App.X("mousemove 1600 900 click 1");
+                Assert.AreEqual((SKColors.Lime, SKColors.Blue), Seen(), "the page is clicked");
+                App.Do(() => MainV2.instance.TopMost = true);
+                Assert.AreEqual((SKColors.Lime, SKColors.Blue), Seen(), "with the main form in full screen");
+            }
+            finally
+            {
+                App.Do(() =>
+                {
+                    MainV2.instance.TopMost = false;
+                    second.Close();
+                    first.Close();
+                });
+            }
+        }
+
+        // The owner of a dialog comes to the front when that closes, and what it owns comes with it.
+        [TestMethod]
+        public void ADialogLiesOverWhatWaitsForIt()
+        {
+            Form owned = null, dialog = null, box = null;
+            App.Do(() =>
+            {
+                Form At(int x, int y, Color color) => new Form
+                    { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(x, y, 300, 200), BackColor = color };
+                owned = At(600, 400, Color.Red);
+                dialog = At(650, 430, Color.Lime);
+                box = At(1100, 400, Color.Blue);
+                owned.Show(MainV2.instance);
+            });
+            SKColor Seen()
+            {
+                App.Settle();
+                using (var picture = App.Picture("dialog-over.png"))
+                    return picture.GetPixel(750, 540);
+            }
+
+            try
+            {
+                MainV2.instance.BeginInvoke((Action) (() => dialog.ShowDialog()));
+                App.Wait(() => dialog.Visible);
+                Assert.AreEqual(SKColors.Lime, Seen());
+                MainV2.instance.BeginInvoke((Action) (() => box.ShowDialog(MainV2.instance)));
+                App.Wait(() => box.Visible);
+                App.Do(box.Close);
+                Assert.AreEqual(SKColors.Lime, Seen(), "after a box of the main form");
+            }
+            finally
+            {
+                App.Do(() =>
+                {
+                    dialog.Close();
+                    owned.Close();
+                });
             }
         }
 
