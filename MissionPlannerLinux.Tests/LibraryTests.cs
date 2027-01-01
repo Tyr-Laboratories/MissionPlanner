@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Resources.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner.Controls;
@@ -98,6 +99,78 @@ namespace MissionPlannerLinux.Tests
                     Assert.AreEqual(System.Drawing.Color.FromArgb(128, 128, 128), picture.GetPixel(x, 100), "beside it");
                 }
             }
+        }
+
+        // A camera sends such a file, and the descriptions of a log's messages come in one from ArduPilot.
+        [TestMethod]
+        public void APackedFileIsRead()
+        {
+            var packed = Convert.FromBase64String("/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4AB3AFddAB4bSCeZ16KIhYkKUZWWc6ppnTBIm0GdYyH9H3RFCcbtHPOGM7NVpqy7TNMgwZLLliBN4a8nxydt59ed92eCMXiWHPWQHz9ABAfBM14pOeWoI9DDTuhrAAAA4TS6pRqx/SUAAXN4EGZKeh+2830BAAAAAARZWg==");
+            Assert.AreEqual("Packed", new MissionPlanner.ArduPilot.Mavlink.CameraDefinition(packed).Model);
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", App.NewHome());
+            var file = Path.Combine(Settings.GetDataDirectory(), "LogMessagesPlane.xml");
+            File.WriteAllBytes(file + ".xz", packed);
+            MissionPlanner.ArduPilot.LogMetaData.GetMetaData().Wait();
+            StringAssert.Contains(File.ReadAllText(file), "<model>Packed</model>");
+        }
+
+        // The libraries are built against older packages than the program has. .NET looks for a method that is called
+        // only when it compiles the caller. Generic ones are left out, which it compiles for each use.
+        [TestMethod]
+        public void EveryMethodFindsWhatItCalls()
+        {
+            var packages = new[] { "SkiaSharp", "log4net", "SharpCompress", "Renci.SshNet", "BouncyCastle.Cryptography" };
+            var faults = new List<string>();
+            var methods = 0;
+            foreach (var file in Directory.GetFiles(AppContext.BaseDirectory, "*.dll")
+                         .Concat(Directory.GetFiles(Path.Combine(Running.Folder, "plugins"), "*.dll", SearchOption.AllDirectories)))
+            {
+                Assembly assembly;
+                try
+                {
+                    assembly = Assembly.LoadFrom(file);
+                }
+                catch (Exception e) when (e is BadImageFormatException || e is FileLoadException)
+                {
+                    // as in EachResourceLoads
+                    continue;
+                }
+
+                // Skia's views have one for a chip of old, which nobody uses
+                if (packages.Contains(assembly.GetName().Name) || assembly.GetName().Name == "SkiaSharp.Views.Desktop.Common" || !assembly.GetReferencedAssemblies().Any(used => packages.Contains(used.Name)))
+                    continue;
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException e)
+                {
+                    types = e.Types.Where(type => type != null).ToArray();
+                    faults.AddRange(e.LoaderExceptions.Select(x => assembly.GetName().Name + ": " + x.Message));
+                }
+
+                foreach (var type in types.Where(type => !type.ContainsGenericParameters && type != typeof(System.Windows.Forms.XplatUIWin32)))
+                    foreach (var method in type.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).OfType<MethodBase>())
+                        try
+                        {
+                            if (method.IsAbstract || method.ContainsGenericParameters)
+                                continue;
+                            methods++;
+                            RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                        }
+                        catch (Exception e) when (e is MissingMemberException || e is TypeLoadException && !(e is DllNotFoundException || e is EntryPointNotFoundException) || e is IOException)
+                        {
+                            faults.Add(assembly.GetName().Name + " " + type.FullName + "." + method.Name + ": " + e.GetType().Name + " " + e.Message);
+                        }
+                        catch (Exception)
+                        {
+                            // what Windows alone has: its libraries and COM
+                        }
+            }
+
+            Assert.AreEqual("", string.Join("\n", faults));
+            Assert.IsTrue(methods > 40000, "only " + methods + " methods");
         }
     }
 }

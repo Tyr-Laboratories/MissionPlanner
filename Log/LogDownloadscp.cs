@@ -2,7 +2,6 @@
 using MissionPlanner.Controls;
 using MissionPlanner.Utilities;
 using Renci.SshNet;
-using Renci.SshNet.Sftp;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -23,7 +22,9 @@ namespace MissionPlanner.Log
         uint receivedbytes; // current log file
         uint tallyBytes; // previous downloaded logs
         uint totalBytes; // total expected
-        List<SftpFile> logEntries = new List<SftpFile>();
+        // SSH.NET's own type for a file has another name from 2023 on
+        List<(string Name, string FullName, DateTime LastWriteTime, long Length)> logEntries =
+            new List<(string Name, string FullName, DateTime LastWriteTime, long Length)>();
         private ConnectionInfo _connectionInfo;
 
         //List<Model> orientation = new List<Model>();
@@ -93,7 +94,7 @@ namespace MissionPlanner.Log
                     foreach (var sftpFile in files)
                     {
                         if (sftpFile.Name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
-                            logEntries.Add(sftpFile);
+                            logEntries.Add((sftpFile.Name, sftpFile.FullName, sftpFile.LastWriteTime, sftpFile.Length));
                     }
 
                     _connectionInfo = sshclient.ConnectionInfo;
@@ -138,7 +139,7 @@ namespace MissionPlanner.Log
             status = SerialStatus.Done;
         }
 
-        string GetItemCaption(SftpFile item)
+        string GetItemCaption((string Name, string FullName, DateTime LastWriteTime, long Length) item)
         {
             return item.LastWriteTime.ToString();
         }
