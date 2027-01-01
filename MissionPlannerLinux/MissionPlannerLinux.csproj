@@ -28,6 +28,18 @@
     <!-- See MissionPlannerLib.csproj. -->
     <PackageReference Include="System.Drawing.Common" Version="4.7.0" ExcludeAssets="all" />
   </ItemGroup>
+  <!-- The plugins that upstream ships as libraries. The program does not refer to them, it finds them in its folder. -->
+  <ItemGroup>
+    <Plugin Include="..\ExtLibs\SimpleGrid\MissionPlanner.SimpleGrid.csproj" />
+    <Plugin Include="..\ExtLibs\MissionPlanner.Gridv2\MissionPlanner.Gridv2.csproj" />
+    <Plugin Include="..\ExtLibs\TrackerHome\TrackerHomeGPS.csproj" />
+    <Plugin Include="..\ExtLibs\MissionPlanner.Stats\MissionPlanner.Stats.csproj" />
+    <Plugin Include="..\ExtLibs\MavlinkMessagePlugin\MavlinkMessagePlugin.csproj" />
+    <Plugin Include="..\plugins\FaceMap\FaceMap.csproj" />
+    <Plugin Include="..\Plugins\OpenDroneID2\OpenDroneID_Plugin.csproj" />
+    <Plugin Include="..\Plugins\TerrainMakerPlugin\TerrainMakerPlugin.csproj" />
+    <ProjectReference Include="@(Plugin)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
   <!-- What the Windows program has beside it, and the library does not bring. -->
   <ItemGroup>
     <None Include="..\ChangeLog.txt;..\SerialOptionRules.json" CopyToOutputDirectory="PreserveNewest" />

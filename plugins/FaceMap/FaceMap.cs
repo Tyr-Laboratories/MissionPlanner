@@ -1,4 +1,6 @@
-﻿extern alias Drawing;
+﻿#if !LIB
+extern alias Drawing;
+#endif
 using GMap.NET;
 using GMap.NET.MapProviders;
 using GMap.NET.WindowsForms;

@@ -1,4 +1,6 @@
-﻿extern alias Drawing;
+﻿#if !LIB
+extern alias Drawing;
+#endif
 
 using com.drew.imaging.jpg;
 using com.drew.metadata;

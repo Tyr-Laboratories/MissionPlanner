@@ -210,4 +210,5 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <Import Project="..\..\MissionPlannerLinux\Plugin.targets" Condition="'$(LibDesktop)' == 'true'" />
 </Project>

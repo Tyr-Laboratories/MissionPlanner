@@ -148,4 +148,5 @@
   </ItemGroup>
 
 
+  <Import Project="..\..\MissionPlannerLinux\Plugin.targets" Condition="'$(LibDesktop)' == 'true'" />
 </Project>

@@ -18,6 +18,10 @@ namespace TrackerHomeGPS
 
         protected static bool DevicePresent(Guid g)
         {
+            // what is asked below is Windows' own
+            if (MissionPlanner.Utilities.Settings.isUnix)
+                return false;
+
             // Used to capture how many bytes are returned by system calls
             UInt32 theBytesReturned = 0;
 

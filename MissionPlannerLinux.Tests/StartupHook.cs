@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
@@ -6,7 +7,9 @@ using GMap.NET;
 using MissionPlanner;
 using MissionPlanner.Controls;
 using MissionPlanner.Controls.BackstageView;
+using MissionPlanner.GCSViews;
 using MissionPlanner.GCSViews.ConfigurationView;
+using MissionPlanner.Plugin;
 using MissionPlanner.Utilities;
 using MissionPlannerLinux;
 
@@ -54,7 +57,13 @@ internal class StartupHook
         }
 
         while (!(MainV2.instance is { Visible: true, IsHandleCreated: true } && MainV2.View?.current != null))
+        {
+            // the plugin for Drone ID tells a new user something
+            if (Dialog() is { IsHandleCreated: true } dialog)
+                dialog.BeginInvoke((Action) dialog.Close);
             Thread.Sleep(50);
+        }
+
         void Do(Action action)
         {
             var done = MainV2.instance.BeginInvoke(action);
@@ -111,10 +120,78 @@ internal class StartupHook
                 }
 
                 break;
+            case "plugins":
+                Do(() =>
+                {
+                    foreach (var plugin in PluginLoader.Plugins)
+                        Console.WriteLine("plugin " + plugin.Assembly.GetName().Name);
+                    MainV2.View.ShowScreen("FlightPlanner");
+                    FlightPlanner.instance.redrawPolygonSurvey(new List<PointLatLngAlt>
+                        { new PointLatLngAlt(47.50, 8.50), new PointLatLngAlt(47.50, 8.51), new PointLatLngAlt(47.51, 8.51), new PointLatLngAlt(47.51, 8.50) });
+                });
+                foreach (var name in new[] { "SimpleGrid", "Survey (Gridv2)", "Face Map", "Make Terrain DAT", "Obtain From Module" })
+                    Open(name, FlightPlanner.instance.contextMenuStrip1);
+                Do(() => MainV2.View.ShowScreen("FlightData"));
+                if (SpinWait.SpinUntil(() => Has(FlightData.instance.contextMenuStripMap, "a user's item"), 20000))
+                    Console.WriteLine("users item");
+                Open("Stats", FlightData.instance.contextMenuStripMap);
+                Do(() =>
+                {
+                    // upstream shows its tab from the second start on
+                    var tab = FlightData.instance.TabListOriginal.First(page => page.Name == "tabDroneID");
+                    FlightData.instance.tabControlactions.TabPages.Add(tab);
+                    FlightData.instance.tabControlactions.SelectedTab = tab;
+                });
+                Thread.Sleep(1000);
+                Picture("Drone ID");
+                break;
         }
 
         Console.WriteLine("ready");
     }
+
+    // Clicks on the menu's item with this text, and closes the window that it opens.
+    static void Open(string text, ToolStrip menu)
+    {
+        MainV2.instance.BeginInvoke((Action) (() =>
+        {
+            try
+            {
+                Items(menu.Items).First(item => item.Text == text).PerformClick();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(text + ": " + e);
+            }
+        }));
+        if (!SpinWait.SpinUntil(() => Dialog() is { Visible: true }, 5000))
+        {
+            Console.WriteLine("nothing opened by " + text);
+            return;
+        }
+
+        Thread.Sleep(1500);
+        Picture(text);
+        for (Form dialog; (dialog = Dialog()) != null; Thread.Sleep(100))
+            MainV2.instance.Invoke((Action) (() =>
+            {
+                Console.WriteLine("opened by " + text + ": " + dialog.Text);
+                dialog.Close();
+            }));
+    }
+
+    static bool Has(ToolStrip menu, string text)
+    {
+        var has = false;
+        MainV2.instance.Invoke((Action) (() => has = Items(menu.Items).Any(item => item.Text == text)));
+        return has;
+    }
+
+    static IEnumerable<ToolStripItem> Items(ToolStripItemCollection items) => items.Cast<ToolStripItem>()
+        .SelectMany(item => item is ToolStripMenuItem menu ? Items(menu.DropDownItems).Prepend(item) : new[] { item });
+
+    static void Picture(string name) => System.Diagnostics.Process.Start("import", new[]
+        { "-window", "root", Environment.GetEnvironmentVariable("PICTURES") + "/plugin " + name + ".png" }).WaitForExit();
 
     static Form Dialog() => Planner.Forms().LastOrDefault(form => form.Modal);
 
