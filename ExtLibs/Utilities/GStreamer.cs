@@ -30,7 +30,7 @@ namespace MissionPlanner.Utilities
             remove { _onNewImage -= value; }
         }
 
-        private bool threadShouldRun = true;
+        private volatile bool threadShouldRun = true;
         private Thread _backgroundWorker;
 
 #pragma warning disable IDE1006 // Naming Styles
@@ -439,6 +439,23 @@ namespace MissionPlanner.Utilities
                 }
             }
 
+            public static void gst_object_unref(IntPtr gst_object)
+            {
+                switch (Backend)
+                {
+                    default:
+                    case BackendEnum.Windows:
+                        WinNativeMethods.gst_object_unref(gst_object);
+                        break;
+                    case BackendEnum.Linux:
+                        LinuxNativeMethods.gst_object_unref(gst_object);
+                        break;
+                    case BackendEnum.Android:
+                        AndroidNativeMethods.gst_object_unref(gst_object);
+                        break;
+                }
+            }
+
 
             public static bool gst_app_sink_is_eos(IntPtr appsink)
             {
@@ -689,6 +706,9 @@ namespace MissionPlanner.Utilities
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
 
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
+
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
 
@@ -844,6 +864,9 @@ namespace MissionPlanner.Utilities
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
+
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
 
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
@@ -1021,6 +1044,9 @@ namespace MissionPlanner.Utilities
             public static extern void
                 gst_mini_object_unref(IntPtr mini_object);
 
+            [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
+            public static extern void gst_object_unref(IntPtr gst_object);
+
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
 
@@ -1184,6 +1210,7 @@ namespace MissionPlanner.Utilities
         public Thread Start(string stringpipeline)
         {
             Stop();
+            threadShouldRun = true;
             _backgroundWorker = new Thread(ThreadStart) {IsBackground = true, Name = "gstreamer"};
             _backgroundWorker.Start(stringpipeline);
 
@@ -1191,11 +1218,22 @@ namespace MissionPlanner.Utilities
         }
 
 
+        // A pipeline that stops by itself runs again a quarter of a second later, until Stop(). A camera's
+        // stream can break off, and a decoder can give up at a broken picture.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
         void ThreadStart(object datao)
         {
-            string stringpipeline = (string)datao;
+            while (Run((string)datao) && threadShouldRun)
+            {
+                log.Warn("the video stopped, and is started again");
+                Thread.Sleep(250);
+            }
+        }
 
+        // Runs the pipeline once. False if it cannot run at all, so that another try is of no use.
+        [HandleProcessCorruptedStateExceptions, SecurityCritical]
+        bool Run(string stringpipeline)
+        {
             Environment.SetEnvironmentVariable("GST_DEBUG", "*:4");
 
             try
@@ -1207,13 +1245,13 @@ namespace MissionPlanner.Utilities
             {
                 CustomMessageBox.Show("The file was not found at " + GstLaunch +
                                       "\nPlease verify permissions " + ex.ToString());
-                return;
+                return false;
             }
             catch (BadImageFormatException)
             {
                 CustomMessageBox.Show("The incorrect exe architecture has been detected at " + GstLaunch +
                                       "\nPlease install gstreamer for the correct architecture");
-                return;
+                return false;
             }
 
             NativeMethods.gst_version(out uint v1, out uint v2, out uint v3, out uint v4);
@@ -1226,7 +1264,7 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_init_check: " + er.message);
-                return;
+                return false;
             }
 
             /* Set up the pipeline */
@@ -1240,7 +1278,9 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_parse_launch: " + er.message);
-                return;
+                if (pipeline != IntPtr.Zero)
+                    NativeMethods.gst_object_unref(pipeline);
+                return false;
             }
 
             NativeMethods.gst_debug_bin_to_dot_file(pipeline, GstDebugGraphDetails.GST_DEBUG_GRAPH_SHOW_ALL,
@@ -1274,30 +1314,28 @@ namespace MissionPlanner.Utilities
             int trys = 0;
             GstAppSinkCallbacks callbacks2 = callbacks;
 
-            threadShouldRun = true;
+            // takes an error or the end from the bus, if there is one within the time
+            bool Stopped(ulong time)
+            {
+                var message = NativeMethods.gst_bus_timed_pop_filtered(bus, time,
+                    (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
+                if (message == IntPtr.Zero)
+                    return false;
+                NativeMethods.gst_mini_object_unref(message);
+                return true;
+            }
 
             // not using appsink
-            if (appsink == IntPtr.Zero && running)
+            while (appsink == IntPtr.Zero && running && threadShouldRun && !Stopped(GST_SECOND))
             {
-                /* Wait until error or EOS */
-                NativeMethods.gst_bus_timed_pop_filtered(bus, GST_CLOCK_TIME_NONE,
-                    (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
-                threadShouldRun = false;
-
-            }
-            else {
-                var msg = NativeMethods.gst_bus_timed_pop_filtered(bus, 0,
-                     (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
-                if (msg != IntPtr.Zero)
-                    threadShouldRun = false;
             }
 
             log.Info("start frame loop gst_app_sink_is_eos");
-            while (threadShouldRun && !NativeMethods.gst_app_sink_is_eos(appsink))
+            while (appsink != IntPtr.Zero && threadShouldRun && !Stopped(0) && !NativeMethods.gst_app_sink_is_eos(appsink))
             {
                 try
                 {
-                        var sample = NativeMethods.gst_app_sink_try_pull_sample(appsink, GST_SECOND * 5);
+                        var sample = NativeMethods.gst_app_sink_try_pull_sample(appsink, GST_SECOND);
                     if (sample != IntPtr.Zero)
                     {
                         trys = 0;
@@ -1318,9 +1356,8 @@ namespace MissionPlanner.Utilities
                                     info.data);
 
                                 _onNewImage?.Invoke(null, image);
+                                NativeMethods.gst_buffer_unmap(buffer, out info);
                             }
-
-                            NativeMethods.gst_buffer_unmap(buffer, out info);
                         }
 
                         NativeMethods.gst_sample_unref(sample);
@@ -1338,14 +1375,18 @@ namespace MissionPlanner.Utilities
                 }
             }
 
-            if (!NativeMethods.gst_app_sink_is_eos(appsink))
-                NativeMethods.gst_element_set_state(pipeline, GstState.GST_STATE_NULL);
-            NativeMethods.gst_buffer_unref(bus);
+            // a pipeline at its end keeps its threads and files too, until it is set to NULL
+            NativeMethods.gst_element_set_state(pipeline, GstState.GST_STATE_NULL);
+            NativeMethods.gst_object_unref(bus);
+            if (appsink != IntPtr.Zero)
+                NativeMethods.gst_object_unref(appsink);
+            NativeMethods.gst_object_unref(pipeline);
 
             // cleanup
             _onNewImage?.Invoke(null, null);
 
             log.Info("Gstreamer Exit");
+            return true;
         }
 
         ~GStreamer()
