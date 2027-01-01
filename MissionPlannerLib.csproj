@@ -657,9 +657,6 @@
     <None Update="hud.html">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="Lib.zip">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <None Update="mavcmd.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

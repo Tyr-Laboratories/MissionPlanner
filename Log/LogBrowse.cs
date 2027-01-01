@@ -1307,7 +1307,6 @@ namespace MissionPlanner.Log
             var engine = Python.CreateEngine(new Dictionary<string, object> { { "Debug", ScriptingRuntimeHelpers.True } });
 
             var paths = engine.GetSearchPaths();
-            paths.Add(Settings.GetRunningDirectory() + "Lib.zip");
             paths.Add(Settings.GetRunningDirectory() + "lib");
             paths.Add(Settings.GetRunningDirectory());
             engine.SetSearchPaths(paths);

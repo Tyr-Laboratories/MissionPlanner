@@ -33,7 +33,6 @@ namespace MissionPlanner
             engine = Python.CreateEngine(options);
 
             var paths = engine.GetSearchPaths();
-            paths.Add(Settings.GetRunningDirectory() + "Lib.zip");
             paths.Add(Settings.GetRunningDirectory() + "lib");
             paths.Add(Settings.GetRunningDirectory());
             engine.SetSearchPaths(paths);

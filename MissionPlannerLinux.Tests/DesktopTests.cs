@@ -112,17 +112,34 @@ namespace MissionPlannerLinux.Tests
             Assert.AreEqual(42, engine.CreateScriptSourceFromString("import os\n6*7").Execute(engine.CreateScope()));
         }
 
+        // Python writes as the console does. A program's writes UTF-8, and the test host's UTF-16.
+        static MissionPlanner.Script NewScript()
+        {
+            var console = Console.Out;
+            Console.SetOut(new StreamWriter(Stream.Null));
+            var script = new MissionPlanner.Script(true);
+            Console.SetOut(console);
+            return script;
+        }
+
+        // Scripts for both Pythons try the old module's name first.
+        [TestMethod]
+        public void AModuleOfPython2IsMissing()
+        {
+            var file = Path.Combine(Folder(), "both.py");
+            File.WriteAllText(file, "try:\n    import urllib2 as web\nexcept Exception as e:\n    print('%s: %s' % (type(e).__name__, e))\n");
+            var script = NewScript();
+            script.runScript(file);
+            StringAssert.Contains(script.OutputWriter.RetrieveWrittenString(), "ImportError: No module named 'urllib2'");
+        }
+
         // With Mission Planner's own functions, as from the Data page.
         [TestMethod]
         public void AnEndlessScriptCanBeStopped()
         {
             var file = Path.Combine(Folder(), "endless.py");
             File.WriteAllText(file, "Script.Sleep(1)\nprint('yaw %d' % cs.yaw)\nwhile True:\n    a = 1\n");
-            // Python writes as the console does. A program's writes UTF-8, and the test host's UTF-16.
-            var console = Console.Out;
-            Console.SetOut(new StreamWriter(Stream.Null));
-            var script = new MissionPlanner.Script(true);
-            Console.SetOut(console);
+            var script = NewScript();
             var run = Task.Run(() => script.runScript(file));
             Assert.IsFalse(run.Wait(1000), "it ended by itself");
             script.Stop();
