@@ -55,6 +55,14 @@ namespace MissionPlannerLinux.Tests
                 Assert.IsTrue(Math.Abs(side.R - 127) < 15 && Math.Abs(below.R - 127) < 15, side + " " + below);
                 Assert.IsTrue(edge.B > 230 && edge.R < 25, edge.ToString());
                 Assert.AreEqual(0, picture.GetPixel(110, 55).A, "beyond the edge");
+
+                // the middle can lie elsewhere, and the edge stays; without a colour it is white
+                using (var brush = new PathGradientBrush(path) { CenterColor = Color.Red, CenterPoint = new PointF(20, 25) })
+                    graphics.FillRectangle(brush, 0, 0, 120, 60);
+                middle = picture.GetPixel(20, 25);
+                edge = picture.GetPixel(97, 25);
+                Assert.IsTrue(middle.R > 240 && middle.G < 15, middle.ToString());
+                Assert.IsTrue(edge.R > 240 && edge.G > 230, edge.ToString());
             }
         }
     }
