@@ -30,7 +30,7 @@ namespace MissionPlanner.Utilities
             remove { _onNewImage -= value; }
         }
 
-        private volatile bool threadShouldRun = true;
+        private readonly ManualResetEventSlim stopped = new ManualResetEventSlim();
         private Thread _backgroundWorker;
 
 #pragma warning disable IDE1006 // Naming Styles
@@ -439,6 +439,23 @@ namespace MissionPlanner.Utilities
                 }
             }
 
+            public static void g_error_free(IntPtr error)
+            {
+                switch (Backend)
+                {
+                    default:
+                    case BackendEnum.Windows:
+                        WinNativeMethods.g_error_free(error);
+                        break;
+                    case BackendEnum.Linux:
+                        LinuxNativeMethods.g_error_free(error);
+                        break;
+                    case BackendEnum.Android:
+                        AndroidNativeMethods.g_error_free(error);
+                        break;
+                }
+            }
+
             public static void gst_object_unref(IntPtr gst_object)
             {
                 switch (Backend)
@@ -709,6 +726,9 @@ namespace MissionPlanner.Utilities
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void gst_object_unref(IntPtr gst_object);
 
+            [DllImport("libgstreamer_android.so", CallingConvention = CallingConvention.Cdecl)]
+            public static extern void g_error_free(IntPtr error);
+
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
 
@@ -867,6 +887,9 @@ namespace MissionPlanner.Utilities
 
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void gst_object_unref(IntPtr gst_object);
+
+            [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+            public static extern void g_error_free(IntPtr error);
 
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
@@ -1047,6 +1070,9 @@ namespace MissionPlanner.Utilities
             [DllImport(lib, CallingConvention = CallingConvention.Cdecl)]
             public static extern void gst_object_unref(IntPtr gst_object);
 
+            [DllImport("libglib-2.0-0.dll", CallingConvention = CallingConvention.Cdecl)]
+            public static extern void g_error_free(IntPtr error);
+
             [DllImport(applib, CallingConvention = CallingConvention.Cdecl)]
             public static extern bool gst_app_sink_is_eos(IntPtr appsink);
 
@@ -1210,7 +1236,7 @@ namespace MissionPlanner.Utilities
         public Thread Start(string stringpipeline)
         {
             Stop();
-            threadShouldRun = true;
+            stopped.Reset();
             _backgroundWorker = new Thread(ThreadStart) {IsBackground = true, Name = "gstreamer"};
             _backgroundWorker.Start(stringpipeline);
 
@@ -1219,21 +1245,26 @@ namespace MissionPlanner.Utilities
 
 
         // A pipeline that stops by itself runs again a quarter of a second later, until Stop(). A camera's
-        // stream can break off, and a decoder can give up at a broken picture.
+        // stream can break off, and a decoder can give up at a broken picture. One that gives no picture is
+        // tried less and less often, or its messages would fill the log.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
         void ThreadStart(object datao)
         {
-            while (Run((string)datao) && threadShouldRun)
+            var wait = 250;
+            while (Run((string)datao, out var shown) && !stopped.IsSet)
             {
-                log.Warn("the video stopped, and is started again");
-                Thread.Sleep(250);
+                wait = shown ? 250 : Math.Min(wait * 2, 5000);
+                log.Warn("the video stopped, and is started again in " + wait + " ms");
+                stopped.Wait(wait);
             }
         }
 
-        // Runs the pipeline once. False if it cannot run at all, so that another try is of no use.
+        // Runs the pipeline once, and says whether it gave a picture. False if it cannot run at all, so that
+        // another try is of no use.
         [HandleProcessCorruptedStateExceptions, SecurityCritical]
-        bool Run(string stringpipeline)
+        bool Run(string stringpipeline, out bool shown)
         {
+            shown = false;
             Environment.SetEnvironmentVariable("GST_DEBUG", "*:4");
 
             try
@@ -1264,6 +1295,7 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_init_check: " + er.message);
+                NativeMethods.g_error_free(error);
                 return false;
             }
 
@@ -1278,6 +1310,7 @@ namespace MissionPlanner.Utilities
             {
                 var er = Marshal.PtrToStructure<GError>(error);
                 log.Error("gst_parse_launch: " + er.message);
+                NativeMethods.g_error_free(error);
                 if (pipeline != IntPtr.Zero)
                     NativeMethods.gst_object_unref(pipeline);
                 return false;
@@ -1315,7 +1348,7 @@ namespace MissionPlanner.Utilities
             GstAppSinkCallbacks callbacks2 = callbacks;
 
             // takes an error or the end from the bus, if there is one within the time
-            bool Stopped(ulong time)
+            bool Ended(ulong time)
             {
                 var message = NativeMethods.gst_bus_timed_pop_filtered(bus, time,
                     (int)(GstMessageType.GST_MESSAGE_ERROR | GstMessageType.GST_MESSAGE_EOS));
@@ -1326,17 +1359,18 @@ namespace MissionPlanner.Utilities
             }
 
             // not using appsink
-            while (appsink == IntPtr.Zero && running && threadShouldRun && !Stopped(GST_SECOND))
+            while (appsink == IntPtr.Zero && running && !stopped.IsSet && !Ended(GST_SECOND))
             {
             }
 
             log.Info("start frame loop gst_app_sink_is_eos");
-            while (appsink != IntPtr.Zero && threadShouldRun && !Stopped(0) && !NativeMethods.gst_app_sink_is_eos(appsink))
+            while (appsink != IntPtr.Zero && !stopped.IsSet && !Ended(0) && !NativeMethods.gst_app_sink_is_eos(appsink))
             {
                 try
                 {
                         var sample = NativeMethods.gst_app_sink_try_pull_sample(appsink, GST_SECOND);
                     if (sample != IntPtr.Zero)
+                    try
                     {
                         trys = 0;
                         var caps = NativeMethods.gst_sample_get_caps(sample);
@@ -1355,11 +1389,20 @@ namespace MissionPlanner.Utilities
                                 var image = new Bitmap(Width, Height, 4 * Width, SkiaSharp.SKColorType.Bgra8888,
                                     info.data);
 
-                                _onNewImage?.Invoke(null, image);
-                                NativeMethods.gst_buffer_unmap(buffer, out info);
+                                shown = true;
+                                try
+                                {
+                                    _onNewImage?.Invoke(null, image);
+                                }
+                                finally
+                                {
+                                    NativeMethods.gst_buffer_unmap(buffer, out info);
+                                }
                             }
                         }
-
+                    }
+                    finally
+                    {
                         NativeMethods.gst_sample_unref(sample);
                     }
                     else
@@ -1382,8 +1425,9 @@ namespace MissionPlanner.Utilities
                 NativeMethods.gst_object_unref(appsink);
             NativeMethods.gst_object_unref(pipeline);
 
-            // cleanup
-            _onNewImage?.Invoke(null, null);
+            // the end of this video, and not of another one that shows its pictures in the same place
+            if (shown)
+                _onNewImage?.Invoke(null, null);
 
             log.Info("Gstreamer Exit");
             return true;
@@ -1531,7 +1575,7 @@ namespace MissionPlanner.Utilities
 
         public void Stop()
         {
-            threadShouldRun = false;
+            stopped.Set();
             _backgroundWorker?.Join();
         }
 

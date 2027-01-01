@@ -50,6 +50,27 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
+        public void AVideoThatCannotRunLeavesTheOthersPicture()
+        {
+            var ends = 0;
+            var video = new GStreamer();
+            video.OnNewImage += (sender, image) => ends += image == null ? 1 : 0;
+            video.Start("filesrc location=/nowhere ! appsink name=outsink");
+            Thread.Sleep(1500);
+            var time = Stopwatch.StartNew();
+            video.Stop();
+            Assert.AreEqual(0, ends);
+            Assert.IsTrue(time.ElapsedMilliseconds < 1000, "Stop took " + time.Elapsed);
+        }
+
+        [TestMethod]
+        public void APipelineThatCannotBeReadIsTriedOnce()
+        {
+            var video = new GStreamer();
+            Assert.IsTrue(video.Start("nosuchelement ! appsink name=outsink").Join(3000));
+        }
+
+        [TestMethod]
         public void AVideoThatStopsComesBack()
         {
             var pictures = 0;
@@ -107,7 +128,6 @@ namespace MissionPlannerLinux.Tests
             video.OnNewImage += (sender, image) => MainV2.ShowVideo(hud, image);
             using (var forms = FormsThread.Run(form))
             {
-                var time = Stopwatch.StartNew();
                 for (var i = 0; i < 50; i++)
                 {
                     video.Start(Pipeline("pattern=ball"));
@@ -117,7 +137,6 @@ namespace MissionPlannerLinux.Tests
                 Assert.IsTrue(SpinWait.SpinUntil(() => hud.bgimage != null, 5000), "no picture");
                 video.Stop();
                 Assert.IsNull(hud.bgimage, "the last picture stays");
-                Console.WriteLine("50 starts in " + time.Elapsed);
             }
         }
     }

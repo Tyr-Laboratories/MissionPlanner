@@ -3782,49 +3782,7 @@ namespace MissionPlanner
                         }
                     }
 
-                    try
-                    {
-                        new Thread(delegate()
-                            {
-                                // 36 retrys
-                                for (int i = 0; i < 36; i++)
-                                {
-                                    try
-                                    {
-                                        var st = GCSViews.FlightData.hudGStreamer.Start(cmds["gstream"]);
-                                        if (st == null)
-                                        {
-                                            // prevent spam
-                                            Thread.Sleep(5000);
-                                        }
-                                        else
-                                        {
-                                            while (st.IsAlive)
-                                            {
-                                                Thread.Sleep(1000);
-                                            }
-                                        }
-                                    }
-                                    catch (BadImageFormatException ex)
-                                    {
-                                        // not running on x64
-                                        log.Error(ex);
-                                        return;
-                                    }
-                                    catch (DllNotFoundException ex)
-                                    {
-                                        // missing or failed download
-                                        log.Error(ex);
-                                        return;
-                                    }
-                                }
-                            })
-                            {IsBackground = true, Name = "Gstreamer cli"}.Start();
-                    }
-                    catch (Exception ex)
-                    {
-                        log.Error(ex);
-                    }
+                    GCSViews.FlightData.hudGStreamer.Start(cmds["gstream"]);
                 }
 
                 if (cmds.ContainsKey("port") && cmds.ContainsKey("baud"))
