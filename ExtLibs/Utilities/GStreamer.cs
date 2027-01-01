@@ -1251,12 +1251,13 @@ namespace MissionPlanner.Utilities
         void ThreadStart(object datao)
         {
             var wait = 250;
-            while (Run((string)datao, out var shown) && !stopped.IsSet)
+            do
             {
+                if (!Run((string)datao, out var shown) || stopped.IsSet)
+                    return;
                 wait = shown ? 250 : Math.Min(wait * 2, 5000);
                 log.Warn("the video stopped, and is started again in " + wait + " ms");
-                stopped.Wait(wait);
-            }
+            } while (!stopped.Wait(wait));
         }
 
         // Runs the pipeline once, and says whether it gave a picture. False if it cannot run at all, so that
@@ -1407,7 +1408,7 @@ namespace MissionPlanner.Utilities
                     }
                     else
                     {
-                        log.Info("failed gst_app_sink_try_pull_sample " + trys + "");
+                        log.Debug("failed gst_app_sink_try_pull_sample " + trys + "");
                     }
                 }
                 catch (Exception ex)

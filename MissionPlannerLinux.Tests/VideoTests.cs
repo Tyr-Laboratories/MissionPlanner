@@ -90,11 +90,12 @@ namespace MissionPlannerLinux.Tests
             var video = new GStreamer();
             video.OnNewImage += (sender, image) => ends += image == null ? 1 : 0;
             video.Start("filesrc location=/nowhere ! appsink name=outsink");
-            Thread.Sleep(1500);
+            // it waits 0.5 s, 1 s and then 2 s
+            Thread.Sleep(1800);
             var time = Stopwatch.StartNew();
             video.Stop();
             Assert.AreEqual(0, ends);
-            Assert.IsTrue(time.ElapsedMilliseconds < 1000, "Stop took " + time.Elapsed);
+            Assert.IsTrue(time.ElapsedMilliseconds < 500, "Stop took " + time.Elapsed);
         }
 
         [TestMethod]
