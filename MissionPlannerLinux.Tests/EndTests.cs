@@ -91,6 +91,9 @@ namespace MissionPlannerLinux.Tests
                 Assert.AreEqual((2, "roll 10 lat 47.1 painted True", "roll 20 lat 47.2 painted True"),
                     (turns.Count, turns[0].Groups[2].Value, turns[1].Groups[2].Value));
                 Assert.AreNotEqual(turns[0].Groups[1].Value, turns[1].Groups[1].Value, "the clock is as it was");
+                var lost = Regex.Match(said, @"after (\d+) s link 0% WARNING No Data for (\d+) Seconds");
+                Assert.IsTrue(lost.Success, said.Substring(said.IndexOf("\nafter") + 1));
+                Assert.AreEqual(int.Parse(lost.Groups[1].Value), int.Parse(lost.Groups[2].Value), 3, lost.Value);
             }
             finally
             {

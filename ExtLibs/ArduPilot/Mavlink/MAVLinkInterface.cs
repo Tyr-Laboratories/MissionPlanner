@@ -5205,7 +5205,7 @@ Mission Planner waits for 2 valid heartbeat packets before connecting
                     // bit n set: seq (lastPacketSeqNo - n - 1) has been received
                     ulong lateBit = packetsBehind <= latePacketWindow ? 1UL << (packetsBehind - 1) : 0;
                     bool sincePreviousPacketIsShort =
-                        (DateTime.UtcNow - mav.lastvalidpacket).TotalSeconds < 1;
+                        mav.secondssincevalidpacket < 1;
 
                     {
                         if (delta == 0)

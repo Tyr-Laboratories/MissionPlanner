@@ -4683,7 +4683,7 @@ namespace MissionPlanner
                     //check if valid mavinterface
                     if (parent != null && parent.packetsnotlost != 0)
                     {
-                        if ((DateTime.UtcNow - MAV.lastvalidpacket).TotalSeconds > 10)
+                        if (MAV.secondssincevalidpacket > 10)
                             linkqualitygcs = 0;
                         else
                             linkqualitygcs =

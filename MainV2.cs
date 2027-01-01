@@ -2701,7 +2701,7 @@ namespace MissionPlanner
                     }
 
                     // 30 seconds interval speech options
-                    if (speechEnabled() && (DateTime.UtcNow - speechcustomtime).TotalSeconds > 30 &&
+                    if (speechEnabled() && Math.Abs((DateTime.UtcNow - speechcustomtime).TotalSeconds) > 30 &&
                         (MainV2.comPort.logreadmode || comPort.BaseStream.IsOpen))
                     {
                         if (MainV2.speechEngine.IsReady)
@@ -2745,7 +2745,7 @@ namespace MissionPlanner
                     }
 
                     // speech for airspeed alerts
-                    if (speechEnabled() && (DateTime.UtcNow - speechlowspeedtime).TotalSeconds > 10 &&
+                    if (speechEnabled() && Math.Abs((DateTime.UtcNow - speechlowspeedtime).TotalSeconds) > 10 &&
                         (MainV2.comPort.logreadmode || comPort.BaseStream.IsOpen))
                     {
                         if (Settings.Instance.GetBoolean("speechlowspeedenabled") == true &&
@@ -2840,7 +2840,7 @@ namespace MissionPlanner
                     }
 
                     // attenuate the link qualty over time
-                    if ((DateTime.UtcNow - MainV2.comPort.MAV.lastvalidpacket).TotalSeconds >= 1)
+                    if (MainV2.comPort.MAV.secondssincevalidpacket >= 1)
                     {
                         if (linkqualitytime.Second != DateTime.UtcNow.Second)
                         {
@@ -2856,13 +2856,13 @@ namespace MissionPlanner
                     }
 
                     // data loss warning - wait min of 3 seconds, ignore first 30 seconds of connect, repeat at 5 seconds interval
-                    if ((DateTime.UtcNow - MainV2.comPort.MAV.lastvalidpacket).TotalSeconds > 3
-                        && (DateTime.UtcNow - connecttime).TotalSeconds > 30
-                        && (DateTime.UtcNow - nodatawarning).TotalSeconds > 5
+                    if (MainV2.comPort.MAV.secondssincevalidpacket > 3
+                        && Math.Abs((DateTime.UtcNow - connecttime).TotalSeconds) > 30
+                        && Math.Abs((DateTime.UtcNow - nodatawarning).TotalSeconds) > 5
                         && (MainV2.comPort.logreadmode || comPort.BaseStream.IsOpen)
                         && MainV2.comPort.MAV.cs.armed)
                     {
-                        var msg = "WARNING No Data for " + (int)(DateTime.UtcNow - MainV2.comPort.MAV.lastvalidpacket).TotalSeconds + " Seconds";
+                        var msg = "WARNING No Data for " + (int)MainV2.comPort.MAV.secondssincevalidpacket + " Seconds";
                         MainV2.comPort.MAV.cs.messageHigh = msg;
                         if (speechEnabled())
                         {

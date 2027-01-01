@@ -6,6 +6,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.Serialization;
@@ -272,7 +273,24 @@ namespace MissionPlanner
         /// <summary>
         /// time seen of last mavlink packet UTC
         /// </summary>
-        public DateTime lastvalidpacket { get; set; }
+        public DateTime lastvalidpacket
+        {
+            get { return _lastvalidpacket; }
+            set
+            {
+                _lastvalidpacket = value;
+                _sincevalidpacket = value == DateTime.MinValue ? null : Stopwatch.StartNew();
+            }
+        }
+
+        private DateTime _lastvalidpacket;
+        private Stopwatch _sincevalidpacket;
+
+        /// <summary>
+        /// seconds since the last mavlink packet, also when the clock was set since
+        /// </summary>
+        [JsonIgnore]
+        public double secondssincevalidpacket => _sincevalidpacket?.Elapsed.TotalSeconds ?? double.PositiveInfinity;
 
         /// <summary>
         /// used to calc packets per second on any single message type - used for stream rate comparaison

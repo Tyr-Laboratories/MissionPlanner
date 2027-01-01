@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows.Forms;
 using GMap.NET;
 using MissionPlanner;
+using MissionPlanner.Comms;
 using MissionPlanner.Controls;
 using MissionPlanner.Controls.BackstageView;
 using MissionPlanner.GCSViews;
@@ -105,7 +106,11 @@ internal class StartupHook
                 });
                 break;
             case "clock":
-                // the aircraft banks and flies on, before and after the clock is set back
+                // the aircraft banks and flies on, before and after the clock is set back. Its last packet comes before.
+                MainV2.comPort.BaseStream = new CommsInjection();
+                MainV2.comPort.MAV.packetsnotlost = 100;
+                MainV2.comPort.MAV.lastvalidpacket = DateTime.UtcNow;
+                var lost = System.Diagnostics.Stopwatch.StartNew();
                 var clock = Environment.GetEnvironmentVariable("FAKETIME_TIMESTAMP_FILE");
                 foreach (var (time, roll) in new[] { ("+0", 10), ("-1h", 20) })
                 {
@@ -124,6 +129,9 @@ internal class StartupHook
                     Console.WriteLine($"at {DateTime.Now:HH} h roll {FlightData.myhud.roll} lat {adsb.CurrentPosition.Lat} painted {Painted()}");
                 }
 
+                MainV2.comPort.MAV.cs.armed = true;
+                SpinWait.SpinUntil(() => MainV2.comPort.MAV.cs.messageHigh.StartsWith("WARNING No Data") && MainV2.comPort.MAV.cs.linkqualitygcs == 0, 20000);
+                Console.WriteLine($"after {lost.Elapsed.TotalSeconds:0} s link {MainV2.comPort.MAV.cs.linkqualitygcs}% {MainV2.comPort.MAV.cs.messageHigh}");
                 break;
             case "pages":
                 foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
