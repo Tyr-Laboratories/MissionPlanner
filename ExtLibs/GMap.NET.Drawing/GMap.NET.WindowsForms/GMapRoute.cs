@@ -169,11 +169,6 @@
                     Stroke.DashStyle = DashStyle.Solid;
                 }
 
-                if (graphicsPath.PointCount > 400)
-                {
-                    Console.WriteLine("route OnRender Large Graphics Path " + graphicsPath.PointCount);
-                }
-
                g.DrawPath(Stroke, graphicsPath);
 
                if (customarrows)
