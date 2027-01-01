@@ -4,6 +4,8 @@ using System.Linq;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
+using MissionPlanner.Controls;
+using MissionPlanner.GCSViews;
 using MissionPlanner.Utilities;
 using SkiaSharp;
 
@@ -69,11 +71,32 @@ namespace MissionPlannerLinux.Tests
                 App.Picture("dark-" + name + ".png").Dispose();
             }
 
-            MainV2.instance.BeginInvoke((Action) (() => new OpenFileDialog().ShowDialog()));
+            // the map's menu, with the submenu of Add Poi
+            App.Do(() => MainV2.View.ShowScreen("FlightData"));
             App.Settle();
-            App.Picture("dark-file-dialog.png").Dispose();
-            App.X("key Escape");
+            App.X("mousemove 900 400 click 3");
             App.Settle();
+            var item = App.Ask(() => FlightData.instance.contextMenuStripMap.Items.Cast<ToolStripItem>().First(i => i.Text.StartsWith("Add Poi")));
+            var at = App.Ask(() => item.Owner.RectangleToScreen(item.Bounds));
+            App.X("mousemove " + (at.X + 30) + " " + (at.Y + at.Height / 2));
+            System.Threading.Thread.Sleep(800);
+            App.Picture("dark-menu.png").Dispose();
+            App.Do(FlightData.instance.contextMenuStripMap.Close);
+
+            foreach (var (name, open) in new (string, Action)[]
+                     {
+                         ("file-dialog", () => new OpenFileDialog().ShowDialog()),
+                         ("message", () => MessageBox.Show("A plain message.", "Message", MessageBoxButtons.YesNoCancel)),
+                         ("box", () => CustomMessageBox.Show("Mission Planner's own message.", "Message", CustomMessageBox.MessageBoxButtons.YesNo))
+                     })
+            {
+                MainV2.instance.BeginInvoke(open);
+                App.Settle();
+                App.Picture("dark-" + name + ".png").Dispose();
+                App.Do(() => Application.OpenForms.Cast<Form>().Last(form => form.Modal).Close());
+                App.Settle();
+            }
+
             Assert.AreEqual(1, App.Ask(() => Application.OpenForms.Count));
         }
 
