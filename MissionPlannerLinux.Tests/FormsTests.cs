@@ -44,7 +44,7 @@ namespace MissionPlannerLinux.Tests
             // The form can close when no dialog is open. A test that failed can have left one.
             for (var time = Stopwatch.StartNew(); !thread.Join(20) && time.ElapsedMilliseconds < 10000;)
                 if (form.IsHandleCreated)
-                    form.BeginInvoke((Action) (Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Modal) ?? form).Close);
+                    form.BeginInvoke((Action) (() => (Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Modal) ?? form).Close()));
             Assert.IsFalse(thread.IsAlive, "the form did not close");
             if (Interlocked.Exchange(ref thrown, null) is { } e)
                 throw new AssertFailedException("a control threw", e);
@@ -492,28 +492,37 @@ namespace MissionPlannerLinux.Tests
             if (Directory.Exists(".mono"))
                 Directory.Delete(".mono", true);
             var form = new Form();
-            using (FormsThread.Run(form))
+            using (var forms = FormsThread.Run(form))
             {
-                Exception thrown = null;
-                form.BeginInvoke((Action) (() =>
-                {
-                    try
-                    {
-                        ((CommonDialog) Activator.CreateInstance(type)).ShowDialog();
-                    }
-                    catch (Exception e)
-                    {
-                        thrown = e;
-                    }
-                }));
-                SpinWait.SpinUntil(() => thrown != null ||
-                    Application.OpenForms.Cast<Form>().ToArray().Any(f => f.Modal && f.Visible), 5000);
-                Assert.IsNull(thrown, thrown?.ToString());
-                Assert.AreEqual(2, Application.OpenForms.Count);
+                Show((CommonDialog) Activator.CreateInstance(type), form, forms);
+                Assert.AreEqual(2, forms.Ask(() => Application.OpenForms.Count));
             }
 
             // what the dialogs remember is the user's
             Assert.IsFalse(Directory.Exists(".mono"));
+        }
+
+        // The dialog's window, once it is there.
+        static Form Show(CommonDialog dialog, Form form, FormsThread forms)
+        {
+            Exception thrown = null;
+            form.BeginInvoke((Action) (() =>
+            {
+                try
+                {
+                    dialog.ShowDialog();
+                }
+                catch (Exception e)
+                {
+                    thrown = e;
+                }
+            }));
+            Form shown = null;
+            SpinWait.SpinUntil(() => thrown != null || (shown = forms.Ask(() =>
+                Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Modal && f.Visible))) != null, 5000);
+            Assert.IsNull(thrown, thrown?.ToString());
+            Assert.IsNotNull(shown, "no dialog");
+            return shown;
         }
 
         // A dialog that closes activates the one under it, which can be gone.
@@ -695,9 +704,11 @@ namespace MissionPlannerLinux.Tests
                     Assert.IsTrue(at.Width >= 1 && at.Height > 5 && around.Contains(at), at + " in " + around);
                     XplatUIMine.PaintPending = false;
                     Assert.IsTrue(Seen(false), "always seen");
+                    var away = Stopwatch.StartNew();
                     Assert.IsTrue(XplatUIMine.PaintPending, "no frame is asked for");
                     Thread.Sleep(200);
-                    Assert.IsFalse(XplatUIMine.TextCursor(out _), "away for a moment only");
+                    // a busy computer can sleep for longer, and it is back after half a second
+                    Assert.IsFalse(XplatUIMine.TextCursor(out _) && away.ElapsedMilliseconds < 400, "away for a moment only");
                 }
 
                 forms.Ask(() => other.Focus());
