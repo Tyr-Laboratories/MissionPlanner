@@ -21,12 +21,17 @@ namespace MissionPlannerLinux.Tests
 
         // The pages were laid out for fonts of Windows, and PAGE_FONTS names fontconfig's file that says which stand in
         // for them. .NET's own way to set a variable does not reach a C library.
-        [ClassInitialize]
-        public static void Fonts(TestContext context)
+        public static void TakeTheirFonts()
         {
             var fonts = Environment.GetEnvironmentVariable("PAGE_FONTS");
             Assert.IsNotNull(fonts, "PAGE_FONTS is not set");
             setenv("FONTCONFIG_FILE", fonts, 1);
+        }
+
+        [ClassInitialize]
+        public static void Start(TestContext context)
+        {
+            TakeTheirFonts();
             App.Start();
             // as on a screen of 1920 x 1080 under a desktop's bar and the window's own
             App.X("windowsize " + App.Window + " 1920 994");
