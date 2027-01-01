@@ -1,13 +1,16 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
 using MissionPlanner.Controls;
 using MissionPlanner.GCSViews;
+using MissionPlanner.Joystick;
 using MissionPlanner.Log;
 using MissionPlanner.Utilities;
 
@@ -66,6 +69,48 @@ namespace MissionPlannerLinux.Tests
             Assert.IsTrue(port.setParam(port.MAV.sysid, port.MAV.compid, "WP_RADIUS", 77));
             port.MAV.param["WP_RADIUS"].Value = 1;
             Assert.AreEqual(77, port.GetParam(port.MAV.sysid, port.MAV.compid, "WP_RADIUS"));
+        }
+
+        // A joystick that somebody enabled, with each stick at its end.
+        sealed class FullSticks : JoystickBase
+        {
+            public FullSticks() : base(() => MainV2.comPort) => enabled = true;
+            public override bool AcquireJoystick(string name) => true;
+            public override void UnAcquireJoyStick() { }
+            public override bool IsJoystickValid() => true;
+            public override int getNumberPOV() => 0;
+            public override int getNumButtons() => 0;
+            public override IMyJoystickState GetCurrentState() => null;
+            public override short getValueForChannel(int channel) => 2000;
+        }
+
+        [TestMethod]
+        public void NoStickValueIsSent()
+        {
+            var sent = new ConcurrentBag<uint>();
+            void Sent(object port, MAVLink.MAVLinkMessage message) => sent.Add(message.msgid);
+            var joystick = new FullSticks();
+            for (var i = 1; i <= 18; i++)
+                joystick.setChannel(i, joystickaxis.X, false, 0);
+            MainV2.comPort.OnPacketSent += Sent;
+            try
+            {
+                foreach (var manual in new[] { false, true })
+                {
+                    joystick.manual_control = manual;
+                    MainV2.joystick = joystick;
+                    Thread.Sleep(1500);
+                }
+            }
+            finally
+            {
+                MainV2.joystick = null;
+                MainV2.comPort.OnPacketSent -= Sent;
+            }
+
+            Assert.IsTrue(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.HEARTBEAT), "it is not seen what is sent");
+            Assert.IsFalse(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.RC_CHANNELS_OVERRIDE), "override");
+            Assert.IsFalse(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.MANUAL_CONTROL), "manual control");
         }
 
         [TestMethod]
