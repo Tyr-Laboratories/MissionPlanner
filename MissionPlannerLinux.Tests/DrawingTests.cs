@@ -65,5 +65,90 @@ namespace MissionPlannerLinux.Tests
                 Assert.IsTrue(edge.R > 240 && edge.G > 230, edge.ToString());
             }
         }
+
+        // Draws the text in white, and gives the box of what is drawn.
+        static Rectangle Drawn(string text, RectangleF box, StringFormat format, FontStyle style = FontStyle.Regular)
+        {
+            using (var picture = new Bitmap(300, 200))
+            using (var graphics = Graphics.FromImage(picture))
+            using (var font = new Font("Liberation Sans", 8.25f, style))
+            {
+                graphics.DrawString(text, font, Brushes.White, box, format);
+                int left = 300, top = 200, right = -1, bottom = -1;
+                for (var y = 0; y < 200; y++)
+                    for (var x = 0; x < 300; x++)
+                        if (picture.GetPixel(x, y).A > 60)
+                            (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x), Math.Max(bottom, y));
+                return Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
+            }
+        }
+
+        static readonly RectangleF box = new RectangleF(50, 60, 100, 60);
+
+        [DataTestMethod]
+        [DataRow(StringTrimming.None)]
+        [DataRow(StringTrimming.EllipsisCharacter)]
+        public void ATextIsInTheMiddle(StringTrimming trimming)
+        {
+            var drawn = Drawn("None", box, new StringFormat
+                { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = trimming });
+            Assert.IsTrue(Math.Abs(drawn.Left + drawn.Right - 200) <= 4 && Math.Abs(drawn.Top + drawn.Bottom - 180) <= 4, drawn.ToString());
+        }
+
+        [TestMethod]
+        public void ATextIsAtTheFarEnd()
+        {
+            var drawn = Drawn("None", box, new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Far });
+            Assert.IsTrue(drawn.Right > 145 && drawn.Right <= 150 && drawn.Bottom > 112 && drawn.Bottom <= 120, drawn.ToString());
+        }
+
+        [TestMethod]
+        public void ATextWrapsBetweenItsWords()
+        {
+            // each line is as full as it can be
+            var words = Drawn("Enable mavlink signing to secure communication with the MAV", new RectangleF(50, 60, 190, 60), new StringFormat());
+            Assert.IsTrue(words.Width > 150 && words.Right <= 240 && words.Height > 18 && words.Height < 30, words.ToString());
+            var two = Drawn("Warning Manager", new RectangleF(50, 60, 60, 60), new StringFormat { Alignment = StringAlignment.Center });
+            Assert.IsTrue(two.Left >= 50 && two.Right <= 110 && two.Height > 18, two.ToString());
+            var one = Drawn("Warning Manager", new RectangleF(50, 60, 60, 60), new StringFormat(StringFormatFlags.NoWrap));
+            Assert.IsTrue(one.Height < 15, one.ToString());
+        }
+
+        [TestMethod]
+        public void ATextThatIsTooLongEndsInDots()
+        {
+            var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            var drawn = Drawn("Enable mavlink signing", new RectangleF(50, 60, 60, 20), format);
+            Assert.IsTrue(drawn.Right > 95 && drawn.Right <= 110, drawn.ToString());
+            // more lines than fit: the last one that does ends in dots
+            var lines = Drawn("one two three four five six seven eight nine ten", new RectangleF(50, 60, 60, 30),
+                new StringFormat { Trimming = StringTrimming.EllipsisCharacter });
+            Assert.IsTrue(lines.Bottom <= 91, lines.ToString());
+        }
+
+        [TestMethod]
+        public void ATextKeepsItsIndentAndItsLine()
+        {
+            var plain = Drawn("Compass", box, new StringFormat());
+            var indented = Drawn("   Compass", box, new StringFormat());
+            Assert.IsTrue(indented.Left > plain.Left + 5, plain + " " + indented);
+            var underlined = Drawn("Compass", box, new StringFormat(), FontStyle.Underline);
+            var without = Drawn("Comass", box, new StringFormat());
+            Assert.IsTrue(underlined.Bottom > without.Bottom, without + " " + underlined);
+        }
+
+        // Labels of the designer often end in a line break.
+        [DataTestMethod]
+        [DataRow("Set the GPS order if required\r\n", 1)]
+        [DataRow("Set the GPS order if required\n", 1)]
+        [DataRow("Set the GPS order\nif required", 2)]
+        [DataRow("Set the GPS order\n\n", 2)]
+        public void ALineBreakAtTheEndIsNoLine(string text, int lines)
+        {
+            using (var picture = new Bitmap(10, 10))
+            using (var graphics = Graphics.FromImage(picture))
+            using (var font = new Font("Liberation Sans", 8.25f))
+                Assert.AreEqual(lines * font.Height, graphics.MeasureString(text, font).Height);
+        }
     }
 }

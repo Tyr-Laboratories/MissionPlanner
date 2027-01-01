@@ -911,6 +911,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 return;
             var pnt = brush.ToSKPaint();
             var fnt = font.GetTextPaint();
+#if !LIBDESKTOP
             // Find the text bounds, only when alignment or wrapping uses them
             var textBounds = new SizeF();
             if (layoutRectangle.Width > 0 || format.Alignment == StringAlignment.Center ||
@@ -927,6 +928,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             {
                 textBounds = layoutRectangle.Size;
             }
+#endif
 
             var textPaint = _textPaint;
             textPaint.Color = pnt.Color;
@@ -943,6 +945,9 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             if(font.Bold)
                 textPaint.StrokeWidth = 2;
 
+#if LIBDESKTOP
+            new TextLayout(s, font, layoutRectangle.Size, format).Draw(_image, font, layoutRectangle, format, textPaint);
+#else
             if (format.Alignment == StringAlignment.Center)
             {
                 layoutRectangle.X += layoutRectangle.Width / 2 - textBounds.Width / 2;
@@ -963,6 +968,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 _image.DrawText(line.TrimEnd(), layoutRectangle.X, layoutRectangle.Y - 2 + (a+1) * lineHeight, textPaint);
                 a++;
             }
+#endif
 
             // don't keep the brush's shader alive from this Graphics
             textPaint.Shader = null;
@@ -1287,6 +1293,38 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             return ans.ToArray();
         }
 
+#if LIBDESKTOP
+        public SizeF MeasureString(string text, Font font, SizeF layoutArea)
+        {
+            return MeasureString(text, font, layoutArea, StringFormat.GenericDefault);
+        }
+
+        public SizeF MeasureString(string text, Font font, SizeF layoutArea, StringFormat stringFormat)
+        {
+            var layout = new TextLayout(text, font, layoutArea, stringFormat ?? StringFormat.GenericDefault);
+            return new SizeF(layout.Width, layout.Lines.Count * font.Height);
+        }
+
+        public SizeF MeasureString(string text, Font font)
+        {
+            return MeasureString(text, font, SizeF.Empty, StringFormat.GenericDefault);
+        }
+
+        public SizeF MeasureString(string text, Font font, int width)
+        {
+            return MeasureString(text, font, new SizeF(width, 0), StringFormat.GenericDefault);
+        }
+
+        public SizeF MeasureString(string text, Font font, int width, StringFormat format)
+        {
+            return MeasureString(text, font, new SizeF(width, 0), format);
+        }
+
+        public SizeF MeasureString(string text, Font font, PointF origin, StringFormat stringFormat)
+        {
+            return MeasureString(text, font, SizeF.Empty, stringFormat);
+        }
+#else
         public SizeF MeasureString(string text, Font font, SizeF layoutArea)
         {
             return MeasureString(text, font, new PointF(0, 0), StringFormat.GenericDefault);
@@ -1315,13 +1353,6 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             return size;
         }
 
-        public SizeF MeasureString(string text, Font font, SizeF layoutArea, StringFormat stringFormat,
-            out int charactersFitted,
-            out int linesFilled)
-        {
-            throw new NotImplementedException();
-        }
-
         public SizeF MeasureString(string text, Font font, PointF origin, StringFormat stringFormat)
         {
             if (String.IsNullOrEmpty(text))
@@ -1340,6 +1371,14 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             }
 
             return new SizeF(width, height);
+        }
+#endif
+
+        public SizeF MeasureString(string text, Font font, SizeF layoutArea, StringFormat stringFormat,
+            out int charactersFitted,
+            out int linesFilled)
+        {
+            throw new NotImplementedException();
         }
 
         public void MultiplyTransform(Matrix matrix)
