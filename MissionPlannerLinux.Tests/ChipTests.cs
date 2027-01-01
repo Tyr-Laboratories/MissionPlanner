@@ -218,6 +218,27 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        [TestMethod]
+        public void ATreeShowsItsPicturesAndItsCorner()
+        {
+            var yellow = new Bitmap(16, 16);
+            using (var graphics = Graphics.FromImage(yellow))
+                graphics.Clear(Color.Yellow);
+            var pictures = new ImageList { TransparentColor = Color.Transparent };
+            pictures.Images.Add("folder", yellow);
+            var tree = new TreeView { Size = new Size(200, 200), ImageList = pictures, ImageIndex = 0, BackColor = Color.Black };
+            for (var i = 0; i < 40; i++)
+                tree.Nodes.Add("a node with a name that is longer than the tree is wide " + i);
+            var form = Bare(200, 200, tree);
+            using (var forms = FormsThread.Run(form))
+            using (var picture = Picture(form, forms))
+            {
+                Save(picture, "tree.png");
+                Assert.IsTrue(picture.Pixels.Count(p => p == SKColors.Yellow) > 1000, "no pictures");
+                Assert.AreNotEqual(SKColors.Black, picture.GetPixel(190, 190), "the corner between the scroll bars");
+            }
+        }
+
         // A form that fails as it is drawn.
         sealed class Faulty : Form
         {

@@ -1,4 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Resources.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace MissionPlannerLinux.Tests
@@ -15,6 +20,43 @@ namespace MissionPlannerLinux.Tests
             // The second grid is ExtLibs/SimpleGrid, which the library takes in.
             Assert.AreEqual("MissionPlanner.Grid.GridPlugin,MissionPlanner.SimpleGrid.GridPlugin",
                 string.Join(",", plugins.Select(t => t.FullName).OrderBy(n => n)));
+        }
+
+        // .NET has no BinaryFormatter any more. A form that has such an object in its resources does not open.
+        [TestMethod]
+        public void EachResourceLoads()
+        {
+            var failed = new List<string>();
+            var count = 0;
+            foreach (var file in Directory.GetFiles(AppContext.BaseDirectory, "*.dll", SearchOption.AllDirectories))
+            {
+                Assembly library;
+                try
+                {
+                    library = Assembly.LoadFrom(file);
+                }
+                catch (Exception e) when (e is BadImageFormatException || e is FileLoadException)
+                {
+                    // a native library, or one that .NET has itself
+                    continue;
+                }
+
+                foreach (var name in library.GetManifestResourceNames().Where(name => name.EndsWith(".resources") && !name.StartsWith("Test.")))
+                    using (var stream = library.GetManifestResourceStream(name))
+                    using (var resources = new DeserializingResourceReader(stream))
+                        for (var entry = resources.GetEnumerator(); entry.MoveNext(); count++)
+                            try
+                            {
+                                _ = entry.Value;
+                            }
+                            catch (PlatformNotSupportedException)
+                            {
+                                failed.Add(name + " " + entry.Key);
+                            }
+            }
+
+            Assert.IsTrue(count > 10000, count + " resources");
+            Assert.AreEqual("", string.Join("\n", failed));
         }
     }
 }

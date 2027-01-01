@@ -57,9 +57,8 @@
             // 
             // imageList1
             // 
-            this.imageList1.ImageStream = ((System.Windows.Forms.ImageListStreamer)(resources.GetObject("imageList1.ImageStream")));
             this.imageList1.TransparentColor = System.Drawing.Color.Transparent;
-            this.imageList1.Images.SetKeyName(0, "folder");
+            this.imageList1.Images.Add("folder", ((System.Drawing.Image)(resources.GetObject("folder"))));
             // 
             // treeView1
             // 
