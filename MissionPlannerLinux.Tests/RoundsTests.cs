@@ -68,32 +68,34 @@ namespace MissionPlannerLinux.Tests
         static BackstageView Find(Control control) =>
             control as BackstageView ?? control.Controls.Cast<Control>().Select(Find).FirstOrDefault(found => found != null);
 
+        public static void OpenEveryPage()
+        {
+            foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
+            {
+                App.Do(() => MainV2.View.ShowScreen(name));
+                var pages = App.Ask(() => Find(MainV2.View.current.Control));
+                foreach (var page in App.Ask(() => pages?.Pages.OfType<BackstageViewPage>().ToArray()) ?? new BackstageViewPage[0])
+                {
+                    // some pages ask or warn first
+                    var opened = MainV2.instance.BeginInvoke((Action) (() => pages.ActivatePage(page)));
+                    App.Wait(() =>
+                    {
+                        // but for a box that ends by itself
+                        var question = Planner.Forms().LastOrDefault(form => form.Modal && !(form is ProgressReporterDialogue));
+                        question?.BeginInvoke((Action) question.Close);
+                        return opened.IsCompleted;
+                    }, 20, "a page does not open");
+                }
+            }
+        }
+
         [TestMethod]
         public void EveryPageIsOpened()
         {
             SimulatorTests.Connect(1);
             try
             {
-                Rounds.LeaveNothing("pages", () =>
-                {
-                    foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
-                    {
-                        App.Do(() => MainV2.View.ShowScreen(name));
-                        var pages = App.Ask(() => Find(MainV2.View.current.Control));
-                        foreach (var page in App.Ask(() => pages?.Pages.OfType<BackstageViewPage>().ToArray()) ?? new BackstageViewPage[0])
-                        {
-                            // some pages ask or warn first
-                            var opened = MainV2.instance.BeginInvoke((Action) (() => pages.ActivatePage(page)));
-                            App.Wait(() =>
-                            {
-                                // but for a box that ends by itself
-                                var question = Planner.Forms().LastOrDefault(form => form.Modal && !(form is ProgressReporterDialogue));
-                                question?.BeginInvoke((Action) question.Close);
-                                return opened.IsCompleted;
-                            }, 20, "a page does not open");
-                        }
-                    }
-                });
+                Rounds.LeaveNothing("pages", OpenEveryPage);
             }
             finally
             {

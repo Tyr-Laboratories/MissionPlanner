@@ -30,12 +30,13 @@ namespace MissionPlannerLinux.Tests
         [ClassInitialize]
         public static void Connect(TestContext context) => Connect(0);
 
-        // All classes are on one network, so each has an instance, with ports of its own.
-        public static void Connect(int instance)
+        // All classes are on one network, so each has an instance, with ports of its own. The aircraft takes each packet
+        // on its first line, the USB, and looks at signatures on the others.
+        public static void Connect(int instance, int line = 0)
         {
             var port = 14550 + 10 * instance;
             simulator = Process.Start(new ProcessStartInfo("qemu-x86_64", "/opt/arduplane/arduplane --model plane --speedup 5 --instance " + instance +
-                " --home 47.5,8.5,500,90 --defaults /opt/arduplane/plane.parm --serial0 udpclient:127.0.0.1:" + port)
+                " --home 47.5,8.5,500,90 --defaults /opt/arduplane/plane.parm " + (line == 0 ? "" : "--serial0 udpclient:127.0.0.1:9 ") + "--serial" + line + " udpclient:127.0.0.1:" + port)
                 { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true });
             simulator.OutputDataReceived += (s, e) => { };
             simulator.ErrorDataReceived += (s, e) => { };
