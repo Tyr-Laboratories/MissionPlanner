@@ -843,5 +843,111 @@ namespace MissionPlannerLinux.Tests
             other.Join();
             Thread.Sleep(200);
         }
+
+        // As on Windows. A page or a dialog ends without a word to its tips.
+        [TestMethod]
+        public void AToolTipsWindowGoesWithIt()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+            {
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                void Open()
+                {
+                    using (var page = new Form())
+                    using (var button = new Button())
+                    {
+                        page.Controls.Add(button);
+                        new ToolTip().SetToolTip(button, "what it does");
+                        page.Show();
+                    }
+                }
+
+                var before = Hwnd.windows.Count;
+                for (var i = 0; i < 10; i++)
+                    forms.Ask(() =>
+                    {
+                        Open();
+                        return 0;
+                    });
+                SpinWait.SpinUntil(() =>
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    return Hwnd.windows.Count == before;
+                }, 2000);
+                Assert.AreEqual(before, Hwnd.windows.Count);
+            }
+        }
+
+        // A program's one window has the lists of all the pages that it ever showed.
+        [TestMethod]
+        public void AListGoesWithItsPage()
+        {
+            var form = new Form();
+            using (var forms = FormsThread.Run(form))
+            {
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                WeakReference Open()
+                {
+                    var page = new UserControl();
+                    var list = new ComboBox { DataSource = new List<string> { "one", "two" } };
+                    page.Controls.Add(list);
+                    form.Controls.Add(page);
+                    Assert.AreEqual(2, list.Items.Count);
+                    page.Dispose();
+                    return new WeakReference(list);
+                }
+
+                var gone = Enumerable.Range(0, 10).Select(i => forms.Ask(Open)).ToArray();
+                forms.Ask(() => 0);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                // the last one can still be in a field of the forms
+                Assert.IsTrue(gone.Count(list => list.IsAlive) <= 1, gone.Count(list => list.IsAlive) + " of 10 stay");
+            }
+        }
+
+        // A worker calls a page that closes at the same moment.
+        [TestMethod]
+        public void ACallToAWindowThatIsGoneEnds()
+        {
+            var form = new Form();
+            using (var forms = FormsThread.Run(form))
+            {
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                (Thread worker, Exception[] thrown, WeakReference kept) Open()
+                {
+                    var page = new UserControl();
+                    form.Controls.Add(page);
+                    var thrown = new Exception[1];
+                    var worker = new Thread(() =>
+                    {
+                        try
+                        {
+                            page.Invoke((Action) (() => { }));
+                        }
+                        catch (Exception e)
+                        {
+                            thrown[0] = e;
+                        }
+                    }) { IsBackground = true };
+                    worker.Start();
+                    page.BeginInvoke((Action) page.Update);
+                    // it waits now for this thread
+                    SpinWait.SpinUntil(() => worker.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin), 2000);
+                    page.Dispose();
+                    return (worker, thrown, new WeakReference(page));
+                }
+
+                var (waits, heard, left) = forms.Ask(Open);
+                Assert.IsTrue(waits.Join(3000), "it waits forever");
+                Assert.IsInstanceOfType(heard[0], typeof(ObjectDisposedException));
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                Assert.IsFalse(left.IsAlive, "the page stays");
+            }
+        }
     }
 }
