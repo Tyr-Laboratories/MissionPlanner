@@ -106,6 +106,9 @@ namespace MissionPlannerLinux.Tests
                 Reads("47.5 °N", second, "from another program");
                 App.X("key --delay 60 shift+Left shift+Left Delete");
                 Reads("47.5 ", second, "with Shift");
+                App.X("key --delay 60 alt+5 alt+f ctrl+minus");
+                App.Settle();
+                Reads("47.5 ", second, "with Alt and with Ctrl");
             });
         }
 

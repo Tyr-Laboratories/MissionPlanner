@@ -12,6 +12,7 @@ namespace MissionPlannerLinux
     {
         int buttons;
         Point? moved;
+        ushort modifiers;
 
         // The forms post a click to the control that it is on. It can move the focus or open a dialog, and what
         // comes after it is for that. So each waits here until the forms are done with the one before.
@@ -64,9 +65,11 @@ namespace MissionPlannerLinux
                     break;
                 case Sdl.KeyDown:
                 case Sdl.KeyUp:
+                    modifiers = e.Modifiers;
                     Key(e);
                     break;
-                case Sdl.TextInput:
+                // a key with Ctrl or Alt is a command, and SDL can have a letter for it all the same
+                case Sdl.TextInput when (modifiers & (Sdl.ModControl | Sdl.ModAlt)) == 0:
                     fixed (byte* text = e.Text)
                         foreach (var letter in Marshal.PtrToStringUTF8((IntPtr) text))
                             Keyboard(Msg.WM_CHAR, letter);
@@ -129,8 +132,6 @@ namespace MissionPlannerLinux
         {
             if (e.Key >= 'a' && e.Key <= 'z')
                 return Keys.A + (e.Key - 'a');
-            if (e.Key == Sdl.KeyMode)
-                return Keys.None;
             var code = e.ScanCode;
             if (code >= 30 && code <= 38)
                 return Keys.D1 + (code - 30);
@@ -148,7 +149,7 @@ namespace MissionPlannerLinux
                 75 => Keys.PageUp, 76 => Keys.Delete, 77 => Keys.End, 78 => Keys.PageDown, 79 => Keys.Right,
                 80 => Keys.Left, 81 => Keys.Down, 82 => Keys.Up, 83 => Keys.NumLock, 84 => Keys.Divide,
                 85 => Keys.Multiply, 86 => Keys.Subtract, 87 => Keys.Add, 100 => Keys.OemBackslash, 101 => Keys.Apps,
-                224 or 228 => Keys.ControlKey, 225 or 229 => Keys.ShiftKey, 226 or 230 => Keys.Menu,
+                224 or 228 => Keys.ControlKey, 225 or 229 => Keys.ShiftKey, 226 => Keys.Menu,
                 _ => Keys.None
             };
         }

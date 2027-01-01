@@ -17,8 +17,8 @@ namespace MissionPlannerLinux
 
         public const byte WindowExposed = 3, WindowSizeChanged = 6;
 
-        public const int KeyMode = 0x40000101; // AltGr
-        public const ushort ModControl = 0xC0, ModAlt = 0x300, ModNum = 0x1000;
+        // Alt is the left one. The right one is AltGr, which only chooses a letter.
+        public const ushort ModControl = 0xC0, ModAlt = 0x100, ModNum = 0x1000;
 
         [StructLayout(LayoutKind.Explicit, Size = 64)]
         public unsafe struct Event
