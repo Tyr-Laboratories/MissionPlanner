@@ -3554,9 +3554,10 @@ namespace MissionPlanner.GCSViews
                 }
 
                 // with the clock set back, what waits for a time would stand still until that comes again
-                if (DateTime.Now < turn)
-                    tracklast = tunning = mapupdate = vidrec = waypoints = updatescreen = transponderUpdate = DateTime.Now;
-                turn = DateTime.Now;
+                var now = DateTime.Now;
+                if (now < turn)
+                    tracklast = tunning = mapupdate = vidrec = waypoints = updatescreen = transponderUpdate = now;
+                turn = now;
 
                 try
                 {

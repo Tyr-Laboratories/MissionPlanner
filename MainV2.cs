@@ -2563,10 +2563,11 @@ namespace MissionPlanner
             while (pluginthreadrun)
             {
                 // with the clock set back, their times would only come again with it
-                if (DateTime.Now < turn)
+                var now = DateTime.Now;
+                if (now < turn)
                     foreach (var plugin in Plugin.PluginLoader.Plugins.ToArray())
-                        plugin.NextRun = DateTime.Now;
-                turn = DateTime.Now;
+                        plugin.NextRun = now;
+                turn = now;
                 DateTime minnextrun = DateTime.Now.AddMilliseconds(1000);
                 try
                 {
