@@ -24,15 +24,14 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void APictureOutlivesItsBuffer()
         {
-            var hud = new HUD();
-            var kept = new List<(SKBitmap picture, SKColor first)>();
+            var kept = new List<(Bitmap picture, Color first)>();
             var video = new GStreamer();
             video.OnNewImage += (sender, image) =>
             {
-                MainV2.ShowVideo(hud, image);
-                var picture = hud.bgimage?.nativeSkBitmap;
-                if (picture != null && kept.Count < 10)
-                    kept.Add((picture, picture.GetPixel(160, 120)));
+                if (image == null || kept.Count == 10)
+                    return;
+                var picture = MainV2.OwnPicture(image);
+                kept.Add((picture, picture.GetPixel(160, 120)));
             };
             video.Start(Pipeline("pattern=blink"));
             try
@@ -47,6 +46,25 @@ namespace MissionPlannerLinux.Tests
             finally
             {
                 video.Stop();
+            }
+        }
+
+        // Ten seconds of video are 2.5 GB. They need no collection, and no memory that stays.
+        [TestMethod]
+        public void AVideoStartsNoCollection()
+        {
+            var hud = new HUD();
+            using (var image = new Bitmap(1920, 1080))
+            {
+                MainV2.ShowVideo(hud, image);
+                GC.Collect();
+                var collections = GC.CollectionCount(2);
+                var memory = Process.GetCurrentProcess().WorkingSet64;
+                for (var i = 0; i < 300; i++)
+                    MainV2.ShowVideo(hud, image);
+                Assert.AreEqual(0, GC.CollectionCount(2) - collections, "collections");
+                var more = (Process.GetCurrentProcess().WorkingSet64 - memory) / 1000000;
+                Assert.IsTrue(more < 50, more + " MB");
             }
         }
 

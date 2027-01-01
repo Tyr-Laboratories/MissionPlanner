@@ -115,6 +115,20 @@ namespace System.Drawing
             nativeSkBitmap = image.nativeSkBitmap.Copy();
         }
 
+        /// <summary>
+        /// A copy of one picture of a video. Dispose frees its pixels at once, so whoever calls it knows that
+        /// nobody draws them any more. The garbage collector is not told of them: it adds up what it is told, and
+        /// would collect for every few pictures, however soon each is freed.
+        /// </summary>
+        public static Bitmap ForVideo(Image picture)
+        {
+            // not SKBitmap.Copy: of its result the pixels stay until a collection, disposed of or not
+            var copy = new SKBitmap(picture.nativeSkBitmap.Info);
+            using (var pixels = picture.nativeSkBitmap.PeekPixels())
+                pixels.ReadPixels(copy.Info, copy.GetPixels(), copy.RowBytes);
+            return new Bitmap() { freedByDispose = true, nativeSkBitmap = Immutable(copy) };
+        }
+
         public new static Bitmap FromFile(string filename)
         {
             using (var ms = File.OpenRead(filename))

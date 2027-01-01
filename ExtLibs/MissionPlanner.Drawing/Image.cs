@@ -38,6 +38,9 @@ namespace System.Drawing
 
         // pixels are caller-owned memory (the Bitmap stride constructors), written without telling us
         internal bool externalPixels;
+
+        // Dispose frees the pixels, see Bitmap.ForVideo
+        internal bool freedByDispose;
         private SKImage _drawCache;
 
         internal void AddWriter()
@@ -109,7 +112,7 @@ namespace System.Drawing
         /// </summary>
         private void UpdateMemoryPressure(SKBitmap bitmap)
         {
-            long bytes = bitmap == null ? 0 : bitmap.ByteCount;
+            long bytes = bitmap == null || freedByDispose ? 0 : bitmap.ByteCount;
             if (bytes == _memoryPressure)
                 return;
             if (_memoryPressure > 0)
@@ -278,8 +281,11 @@ namespace System.Drawing
         {
             try
             {
-               // nativeSkBitmap?.Dispose();
+                var bitmap = nativeSkBitmap;
                 nativeSkBitmap = null;
+                // those of any other image can still be read by another thread
+                if (freedByDispose)
+                    bitmap?.Dispose();
             }
             catch
             {

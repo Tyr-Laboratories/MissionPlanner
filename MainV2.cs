@@ -2026,7 +2026,11 @@ namespace MissionPlanner
         {
             using (var shared = new Bitmap(image.Width, image.Height, 4 * image.Width, PixelFormat.Format32bppPArgb,
                        image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0))
+#if LIB
+                return Bitmap.ForVideo(shared);
+#else
                 return new Bitmap(shared);
+#endif
         }
 
         /// <summary>
