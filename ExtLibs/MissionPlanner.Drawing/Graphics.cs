@@ -692,6 +692,18 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
         {
             if (x1 == x2 && y1 == y2)
                 return;
+#if LIBDESKTOP
+            if (pen.Width <= 1)
+            {
+                // on Windows a thin line lies on whole pixels, its first and its last too, and Skia's between them
+                var paint = pen.ToSKPaint();
+                paint.StrokeWidth = 1;
+                paint.StrokeCap = pen.DashStyle == DashStyle.Solid ? SKStrokeCap.Square : SKStrokeCap.Butt;
+                _image.DrawLine(x1 + 0.5f, y1 + 0.5f, x2 + 0.5f, y2 + 0.5f, paint);
+                paint.StrokeCap = SKStrokeCap.Butt;
+                return;
+            }
+#endif
             _image.DrawLine(x1, y1, x2, y2, pen.ToSKPaint());
         }
 
@@ -819,6 +831,16 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void DrawRectangle(Pen pen, float x, float y, float width, float height)
         {
+#if LIBDESKTOP
+            if (pen.Width <= 1)
+            {
+                // as DrawLine
+                var paint = pen.ToSKPaint();
+                paint.StrokeWidth = 1;
+                _image.DrawRect(new SKRect(x + 0.5f, y + 0.5f, x + width + 0.5f, y + height + 0.5f), paint);
+                return;
+            }
+#endif
             _image.DrawRect(new SKRect(x, y, x + width, y + height), pen.ToSKPaint());
         }
 

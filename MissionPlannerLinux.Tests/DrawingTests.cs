@@ -37,6 +37,40 @@ namespace MissionPlannerLinux.Tests
                 }
         }
 
+        // As on Windows. Else two lines beside one another cover each other, and a control has no upper and no left edge.
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ALineLiesOnWholePixels(bool system)
+        {
+            Pen Pen(Color color) => system ? color == Color.Red ? Pens.Red : Pens.Lime : new Pen(color);
+            using (var picture = new Bitmap(12, 12))
+            using (var graphics = Graphics.FromImage(picture))
+            {
+                graphics.Clear(Color.Black);
+                graphics.DrawLine(Pen(Color.Red), 0, 0, 11, 0);
+                graphics.DrawLine(Pen(Color.Lime), 0, 1, 11, 1);
+                graphics.DrawLine(Pen(Color.Red), 0, 2, 0, 11);
+                graphics.DrawLine(Pen(Color.Lime), 1, 2, 1, 11);
+                graphics.DrawRectangle(Pen(Color.Red), 4, 4, 5, 5);
+                graphics.DrawRectangle(Pen(Color.Lime), 5, 5, 3, 3);
+                string Row(int y) => string.Concat(Enumerable.Range(0, 12).Select(x => picture.GetPixel(x, y))
+                    .Select(c => c.ToArgb() == Color.Red.ToArgb() ? 'r' : c.ToArgb() == Color.Lime.ToArgb() ? 'g' : c.ToArgb() == Color.Black.ToArgb() ? '.' : '?'));
+                Assert.AreEqual(@"rrrrrrrrrrrr
+gggggggggggg
+rg..........
+rg..........
+rg..rrrrrr..
+rg..rggggr..
+rg..rg..gr..
+rg..rg..gr..
+rg..rggggr..
+rg..rrrrrr..
+rg..........
+rg..........".Replace("\r", ""), string.Join("\n", Enumerable.Range(0, 12).Select(Row)));
+            }
+        }
+
         // As a lamp is drawn: bright in its middle, darker to its edge, and nothing beyond it.
         [TestMethod]
         public void APathGradientGoesFromTheMiddleToTheEdge()
