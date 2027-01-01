@@ -37,7 +37,8 @@ namespace MissionPlannerLinux.Tests
             video.Start(Pipeline("pattern=blink"));
             try
             {
-                Assert.IsTrue(SpinWait.SpinUntil(() => kept.Count == 10, 5000), kept.Count + " pictures");
+                // GStreamer looks through its plugins when it runs for the first time
+                Assert.IsTrue(SpinWait.SpinUntil(() => kept.Count == 10, 20000), kept.Count + " pictures");
                 Thread.Sleep(1000);
                 Assert.IsTrue(kept.Select(k => k.first).Distinct().Count() > 1, "they are all alike");
                 CollectionAssert.AreEqual(kept.Select(k => k.first).ToArray(),
