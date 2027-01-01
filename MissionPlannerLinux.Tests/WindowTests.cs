@@ -583,6 +583,15 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // It is written in a character set of Windows.
+        [TestMethod]
+        public void HelpHasItsText()
+        {
+            App.Do(() => MainV2.View.ShowScreen("Help"));
+            App.Settle();
+            StringAssert.Contains(App.Ask(() => MainV2.View.current.Control.Controls.Find("richTextBox1", true).First().Text), "Mission Planner");
+        }
+
         // The page before it stays on the screen until the next one is drawn.
         [TestMethod]
         public void APageThatOpensIsNeverEmpty()
