@@ -108,6 +108,151 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // As a host gives a move of the mouse, in the window's own pixels.
+        static void MoveMouse(FormsThread forms, Control to, int x = 5, int y = 5)
+        {
+            forms.Ask(() =>
+            {
+                var at = to.PointToScreen(new Point(x, y));
+                XplatUI.driver.SendMessage(IntPtr.Zero, Msg.WM_MOUSEMOVE, IntPtr.Zero, (IntPtr) (at.Y << 16 | at.X));
+                Application.DoEvents();
+                return 0;
+            });
+        }
+
+        [TestMethod]
+        public void PointerFollowsTheControl()
+        {
+            var box = new TextBox();
+            var label = new Label { Top = 50, Cursor = Cursors.Hand };
+            var plain = new Label { Top = 100 };
+            var form = new Form();
+            form.Controls.AddRange(new Control[] { box, label, plain });
+            using (var forms = FormsThread.Run(form))
+            {
+                MoveMouse(forms, box);
+                Assert.AreEqual(StdCursor.IBeam, XplatUIMine.Pointer, "a text box");
+                MoveMouse(forms, label);
+                Assert.AreEqual(StdCursor.Hand, XplatUIMine.Pointer, "a label with a pointer of its own");
+                MoveMouse(forms, plain);
+                Assert.AreEqual(StdCursor.Default, XplatUIMine.Pointer, "a plain label");
+                MoveMouse(forms, box);
+                MoveMouse(forms, form, 200, 200);
+                Assert.AreEqual(StdCursor.Default, XplatUIMine.Pointer, "the form");
+            }
+        }
+
+        // Sets the pointer in each move, as the HUD does over what can be clicked.
+        sealed class Clickable : Control
+        {
+            protected override void OnMouseMove(MouseEventArgs e) => Cursor.Current = Cursors.Hand;
+        }
+
+        [TestMethod]
+        public void TheLastPointerCounts()
+        {
+            var clickable = new Clickable { Size = new Size(50, 20) };
+            var plain = new Label { Top = 50 };
+            var form = new Form();
+            form.Controls.AddRange(new Control[] { clickable, plain });
+            using (var forms = FormsThread.Run(form))
+            {
+                for (var x = 5; x < 8; x++)
+                {
+                    MoveMouse(forms, clickable, x);
+                    Assert.AreEqual(StdCursor.Hand, XplatUIMine.Pointer);
+                }
+
+                MoveMouse(forms, plain);
+                Assert.AreEqual(StdCursor.Default, XplatUIMine.Pointer, "after it");
+                forms.Ask(() => Cursor.Current = Cursors.WaitCursor);
+                Assert.AreEqual(StdCursor.WaitCursor, XplatUIMine.Pointer, "while it works");
+                forms.Ask(() =>
+                {
+                    Cursor.Hide();
+                    Cursor.Show();
+                    return 0;
+                });
+            }
+        }
+
+        [TestMethod]
+        public void TextCursorBlinks()
+        {
+            var box = new TextBox { Text = "ab", Location = new Point(20, 30) };
+            var other = new Button { Top = 100 };
+            var form = new Form();
+            // the HUD paints all the time too
+            form.Controls.AddRange(new Control[] { box, other, new Restless { Top = 200 } });
+            using (var forms = FormsThread.Run(form))
+            {
+                bool Seen(bool seen) => SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _) == seen, 2000);
+
+                forms.Ask(() => box.Focus());
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.IsTrue(Seen(true), "not seen");
+                    XplatUIMine.TextCursor(out var at);
+                    var around = forms.Ask(() => box.RectangleToScreen(box.ClientRectangle));
+                    Assert.IsTrue(at.Width >= 1 && at.Height > 5 && around.Contains(at), at + " in " + around);
+                    XplatUIMine.PaintPending = false;
+                    Assert.IsTrue(Seen(false), "always seen");
+                    Assert.IsTrue(XplatUIMine.PaintPending, "no frame is asked for");
+                    Thread.Sleep(200);
+                    Assert.IsFalse(XplatUIMine.TextCursor(out _), "away for a moment only");
+                }
+
+                forms.Ask(() => other.Focus());
+                Assert.IsFalse(Seen(true), "without the focus");
+            }
+        }
+
+        [TestMethod]
+        public void ClipboardGoesThroughTheHost()
+        {
+            string kept = null;
+            XplatUI.ClipboardSetContent = (primary, data, copy) =>
+            {
+                if (!primary)
+                    kept = (string) ((IDataObject) data).GetData(DataFormats.UnicodeText);
+            };
+            XplatUI.ClipboardGetContent = primary => new DataObject(DataFormats.UnicodeText, kept);
+            XplatUI.ClipboardGetFormats = primary => new[] { DataFormats.UnicodeText };
+            XplatUI.ClipboardClear = primary => kept = null;
+            try
+            {
+                var from = new TextBox { Text = "ab" };
+                var to = new TextBox { Top = 50 };
+                var form = new Form();
+                form.Controls.AddRange(new Control[] { from, to });
+                using (var forms = FormsThread.Run(form))
+                {
+                    forms.Ask(() =>
+                    {
+                        from.SelectAll();
+                        from.Copy();
+                        return 0;
+                    });
+                    Assert.AreEqual("ab", kept);
+                    kept = "Aé@";
+                    Assert.AreEqual("Aé@", forms.Ask(() =>
+                    {
+                        to.Paste();
+                        return to.Text;
+                    }));
+                    Assert.AreEqual("Aé@", forms.Ask(Clipboard.GetText));
+                    Assert.IsTrue(forms.Ask(Clipboard.ContainsText));
+                }
+            }
+            finally
+            {
+                XplatUI.ClipboardSetContent = null;
+                XplatUI.ClipboardGetContent = null;
+                XplatUI.ClipboardGetFormats = null;
+                XplatUI.ClipboardClear = null;
+            }
+        }
+
         // Each cell has a number, and is painted in the colour of that number.
         sealed class Cells : Control
         {
