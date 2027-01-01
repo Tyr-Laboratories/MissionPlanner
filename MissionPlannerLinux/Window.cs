@@ -32,9 +32,7 @@ namespace MissionPlannerLinux
         {
             // Wayland needs no Xwayland in between. The variable of the same name goes before this.
             Sdl.SDL_SetHint("SDL_VIDEODRIVER", "wayland,x11");
-            // What a desktop finds the program's icon by. SDL looks for it in the environment, which .NET only copies.
-            Sdl.SDL_setenv("SDL_VIDEO_WAYLAND_WMCLASS", "MissionPlanner", 1);
-            Sdl.SDL_setenv("SDL_VIDEO_X11_WMCLASS", "MissionPlanner", 1);
+            // The window's class, which a desktop finds the icon by, is the name of the program's file.
             Sdl.Check(Sdl.SDL_Init(Sdl.InitVideo) == 0);
             wakes = Sdl.SDL_RegisterEvents(1);
             Sdl.SDL_GL_SetAttribute(Sdl.GlStencilSize, 8);
