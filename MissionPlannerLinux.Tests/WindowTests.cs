@@ -375,6 +375,59 @@ namespace MissionPlannerLinux.Tests
             App.Settle();
         }
 
+        [TestMethod]
+        public void TheMapGoesWithTheMouse()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            var map = FlightPlanner.instance.MainMap;
+            var (at, place) = App.Ask(() => (map.PointToScreen(new Point(400, 300)), map.FromLocalToLatLng(400, 300)));
+            App.X($"mousemove {at.X} {at.Y} mousedown 1 mousemove {at.X + 60} {at.Y + 40} sleep 0.2 mousemove {at.X + 120} {at.Y + 80} sleep 0.2 mouseup 1");
+            App.Settle();
+            var now = App.Ask(() => map.FromLatLngToLocal(place));
+            Assert.IsTrue(Math.Abs(now.X - 520) <= 2 && Math.Abs(now.Y - 380) <= 2, now.ToString());
+        }
+
+        [TestMethod]
+        public void TheGridOfWaypointsTakesKeys()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            var grid = FlightPlanner.instance.Commands;
+            App.Do(() =>
+            {
+                foreach (DataGridViewRow row in new[] { grid.Rows[grid.Rows.Add()], grid.Rows[grid.Rows.Add()] })
+                {
+                    row.Cells["Command"].Value = "WAYPOINT";
+                    foreach (var name in new[] { "Param1", "Param2", "Param3", "Param4" })
+                        row.Cells[name].Value = "0";
+                    row.Cells["Lat"].Value = "47.5";
+                    row.Cells["Lon"].Value = "8." + (5 + row.Index);
+                    row.Cells["Alt"].Value = "100";
+                }
+            });
+            App.Settle();
+            try
+            {
+                var (at, column) = App.Ask(() =>
+                {
+                    var altitude = grid.Columns["Alt"].Index;
+                    var cell = grid.RectangleToScreen(grid.GetCellDisplayRectangle(altitude, 0, false));
+                    return (new Point(cell.X + cell.Width / 2, cell.Y + cell.Height / 2), altitude);
+                });
+                App.X($"mousemove {at.X} {at.Y} click 1 key --delay 60 ctrl+a type 235");
+                App.X("key Return");
+                App.Settle();
+                App.Picture("waypoints.png").Dispose();
+                Assert.AreEqual(("235", "100"), App.Ask(() => (grid[column, 0].Value?.ToString(), grid[column, 1].Value?.ToString())));
+                Assert.AreEqual(1, App.Ask(() => Application.OpenForms.Count), "a box is open");
+            }
+            finally
+            {
+                App.Do(() => grid.Rows.Clear());
+            }
+        }
+
         // The mouse can be beside what it drags.
         [TestMethod]
         public void ADragLeftOfAScrollBarKeepsItsHeight()
