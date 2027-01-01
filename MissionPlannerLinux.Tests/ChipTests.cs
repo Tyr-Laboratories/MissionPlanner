@@ -1,12 +1,18 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using GMap.NET;
+using GMap.NET.MapProviders;
+using GMap.NET.Projections;
+using GMap.NET.WindowsForms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner.Controls;
 using MissionPlanner.GCSViews.ConfigurationView;
@@ -133,7 +139,7 @@ namespace MissionPlannerLinux.Tests
         {
             SKBitmap Page(string name)
             {
-                var form = Bare(1000, 800, new ConfigPlanner { Dock = DockStyle.Fill });
+                var form = Bare(900, 800, new ConfigPlanner { Dock = DockStyle.Fill });
                 using (var forms = FormsThread.Run(form))
                 {
                     var picture = Picture(form, forms);
@@ -164,7 +170,7 @@ namespace MissionPlannerLinux.Tests
             protected override void OnPaint(PaintEventArgs e)
             {
                 Canvas = e.Graphics._image.Handle;
-                Recorder = ((SKPictureRecorder) Field(Hwnd.ObjectFromHandle(Handle), "recorder")).RecordingCanvas.Handle;
+                Recorder = ((SKPictureRecorder) e.Tag).RecordingCanvas.Handle;
             }
         }
 
@@ -228,6 +234,130 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // Tiles of two colours, as on a chess board.
+        sealed class Chess : GMapProvider
+        {
+            static byte[] Tile(SKColor colour)
+            {
+                using (var bitmap = new SKBitmap(256, 256))
+                {
+                    bitmap.Erase(colour);
+                    using (var data = bitmap.Encode(SKEncodedImageFormat.Png, 100))
+                        return data.ToArray();
+                }
+            }
+
+            readonly byte[][] tiles = { Tile(SKColors.Red), Tile(SKColors.Blue) };
+
+            public override Guid Id { get; } = new Guid("6d6b3a6e-6c0f-4b7e-9a55-0f5a3c1f2e77");
+            public override string Name => "Chess";
+            public override PureProjection Projection => MercatorProjection.Instance;
+            public override GMapProvider[] Overlays => new GMapProvider[] { this };
+
+            public override PureImage GetTileImage(GPoint pos, int zoom) =>
+                TileImageProxy.FromArray(tiles[(pos.X + pos.Y) % 2]);
+        }
+
+        [TestMethod]
+        public void TheMapIsDrawn()
+        {
+            GMaps.Instance.Mode = AccessMode.ServerOnly;
+            var map = new GMapControl
+            {
+                Size = new Size(600, 400), MapProvider = new Chess(), MinZoom = 1, MaxZoom = 18, Zoom = 5,
+                Position = new PointLatLng(40, -95)
+            };
+            var form = Bare(600, 400, map);
+            using (var forms = FormsThread.Run(form))
+                Assert.IsTrue(SpinWait.SpinUntil(() =>
+                {
+                    using (var picture = Picture(form, forms))
+                    {
+                        Save(picture, "map.png");
+                        return !picture.Pixels.Contains(SKColors.WhiteSmoke) && picture.Pixels.Contains(SKColors.Blue);
+                    }
+                }, 5000), "tiles are missing");
+        }
+
+        [TestMethod]
+        public void TheLabelDrawsNoPictureOfItsOwn()
+        {
+            var label = new MyLabel { Text = "hdop 1.2", ForeColor = Color.Yellow, BackColor = Color.Black, Size = new Size(200, 30) };
+            var form = Bare(200, 30, label);
+            using (var forms = FormsThread.Run(form))
+            using (var picture = Picture(form, forms))
+            {
+                Save(picture, "label.png");
+                Assert.IsNull(label.Bitmap);
+                Assert.IsTrue(picture.Pixels.Contains(SKColors.Yellow));
+            }
+        }
+
+        // Lets other messages run in the middle of its paint, and so paints again in there.
+        sealed class Nested : Control
+        {
+            bool inside;
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (!inside)
+                {
+                    inside = true;
+                    Invalidate();
+                    Application.DoEvents();
+                    inside = false;
+                }
+
+                e.Graphics.FillRectangle(Brushes.Red, ClientRectangle);
+            }
+        }
+
+        [TestMethod]
+        public void APaintInsideAPaintIsDrawn()
+        {
+            var form = Bare(100, 100, new Nested { Size = new Size(100, 100) });
+            using (var forms = FormsThread.Run(form))
+            using (var picture = Picture(form, forms))
+                Assert.AreEqual(SKColors.Red, picture.GetPixel(50, 50));
+        }
+
+        [TestMethod]
+        public void ControlsCloseWhileTheChipDraws()
+        {
+            var form = Bare(500, 500);
+            using (var forms = FormsThread.Run(form))
+            {
+                var closed = false;
+                var handle = forms.Ask(() => form.Handle);
+                var drawing = Task.Run(() => Chip.Ask(() =>
+                {
+                    var frames = 0;
+                    using (var surface = SKSurface.Create(Chip.Context, true, new SKImageInfo(500, 500)))
+                        for (; !Volatile.Read(ref closed); frames++)
+                        {
+                            Hwnd.PlayRecorded();
+                            FormsRender.DrawOntoCanvas(handle, surface.Canvas, true);
+                            Chip.Context.Flush();
+                        }
+
+                    return frames;
+                }));
+                for (var time = Stopwatch.StartNew(); time.ElapsedMilliseconds < 3000 && !drawing.IsCompleted;)
+                    forms.Ask(() =>
+                    {
+                        var panel = new Panel { Size = form.Size };
+                        panel.Controls.AddRange(Enumerable.Range(0, 50).Select(n => (Control) new Plain
+                            { Bounds = new Rectangle(n % 10 * 50, n / 10 * 50, 50, 50) }).ToArray());
+                        form.Controls.Add(panel);
+                        panel.Refresh();
+                        panel.Dispose();
+                        return 0;
+                    });
+                Volatile.Write(ref closed, true);
+                Assert.IsTrue(drawing.Result > 10, drawing.Result + " frames");
+            }
+        }
+
         [TestMethod]
         public void HiddenControlsDoNotPileUp()
         {
@@ -277,6 +407,33 @@ namespace MissionPlannerLinux.Tests
                     Assert.AreEqual(SKColors.Blue, picture.GetPixel(25, 25));
                     Assert.AreEqual(SKColors.Red, picture.GetPixel(75, 75));
                 }
+            }
+        }
+
+        // For a host that draws only what asks for it.
+        [TestMethod]
+        public void APaintThatCameTooLateForAFrameIsInTheNext()
+        {
+            var control = new Plain { Size = new Size(100, 100) };
+            var form = Bare(100, 100, control);
+            using (var forms = FormsThread.Run(form))
+            using (var surface = Chip.Ask(() => SKSurface.Create(Chip.Context, true, new SKImageInfo(100, 100))))
+            {
+                Picture(form, forms).Dispose();
+                forms.Ask(() =>
+                {
+                    control.Colour = Color.Blue;
+                    control.Refresh();
+                    return 0;
+                });
+                Chip.Ask(() => FormsRender.DrawOntoCanvas(form.Handle, surface.Canvas));
+                Chip.Play();
+                using (var image = Chip.Ask(() =>
+                       {
+                           FormsRender.DrawOntoCanvas(form.Handle, surface.Canvas);
+                           return SKBitmap.FromImage(surface.Snapshot());
+                       }))
+                    Assert.AreEqual(SKColors.Blue, image.GetPixel(50, 50));
             }
         }
 

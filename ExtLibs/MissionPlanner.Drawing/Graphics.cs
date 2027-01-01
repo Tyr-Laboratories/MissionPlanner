@@ -87,6 +87,12 @@ namespace System.Drawing
             Debug.Assert(_surface != null);
         }
 
+        // draws where the other one draws: one from FromCanvas has no surface of its own
+        protected Graphics(Graphics other) : this(other._surface)
+        {
+            _overridecanvas = other._overridecanvas;
+        }
+
         public Graphics(IntPtr handle, int width, int height)
         {
             if (width == 0)
