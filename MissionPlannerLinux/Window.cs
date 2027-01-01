@@ -93,6 +93,8 @@ namespace MissionPlannerLinux
                 ShowPointer();
                 if (XplatUIMine.PaintPending || composer.Waits)
                     Draw();
+                // Skia keeps what it drew until 256 MB are full, and a small computer's chip has the computer's memory
+                Chip.PurgeUnusedResources(5000);
             }
         }
 
