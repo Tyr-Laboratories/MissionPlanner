@@ -75,7 +75,8 @@ namespace MissionPlanner
             var refFiles = refs.Where(a =>
                     !a.IsDynamic && !a.FullName.Contains("MissionPlanner.Drawing"))
                 .Select(a => a.Location);
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            // System.Drawing is in it where neither .NET Framework nor Mono has one
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) || Environment.Version.Major > 4)
                 refFiles = refs.Where(a => !a.IsDynamic).Select(a => a.Location);
             var refmeta = refFiles.Select(a =>
             {
