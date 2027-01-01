@@ -51,8 +51,7 @@ namespace MissionPlanner.Controls
         {
             ThreadPool.QueueUserWorkItem(RunBackgroundOperation);
 
-            var t = Type.GetType("Mono.Runtime");
-            if ((t != null))
+            if (Settings.isUnix)
                 this.Height += 25;
 
             this.ShowDialog();

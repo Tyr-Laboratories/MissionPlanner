@@ -71,6 +71,7 @@ namespace MissionPlanner
         public static Bitmap SplashBG = null;
 
         public static string[] names = new string[] {"VVVVZ"};
+        /// <summary>Not Windows: Linux or macOS, on Mono or .NET. Plugins read it by this name.</summary>
         public static bool MONO = false;
 
         static Program()
@@ -152,9 +153,8 @@ namespace MissionPlanner
             Console.WriteLine("PlacesPersonal Dir " +  Environment.GetFolderPath(Environment.SpecialFolder.Personal));
             Console.WriteLine("PlacesMyComputer Dir " + Environment.GetFolderPath(Environment.SpecialFolder.MyComputer));
 
-            var t = Type.GetType("Mono.Runtime");
-            MONO = (t != null);
-            if (MONO && Settings.isUnix)
+            MONO = Settings.isUnix;
+            if (MONO)
                 MonoTableLayoutSettingsConverter.Register();
 
             Directory.SetCurrentDirectory(Settings.GetRunningDirectory());

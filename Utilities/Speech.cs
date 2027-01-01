@@ -47,8 +47,7 @@ namespace MissionPlanner.Utilities
 
         public Speech()
         {
-            var t = Type.GetType("Mono.Runtime");
-            MONO = (t != null);
+            MONO = Settings.isUnix;
 
             log.Info("TTS: init, mono = " + MONO);
 

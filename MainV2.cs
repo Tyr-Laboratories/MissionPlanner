@@ -447,6 +447,7 @@ namespace MissionPlanner
         /// <summary>
         /// mono detection
         /// </summary>
+        /// <summary>Not Windows: Linux or macOS, on Mono or .NET. Plugins read it by this name.</summary>
         public static bool MONO = false;
 
         public bool UseCachedParams { get; set; } = false;
@@ -753,8 +754,7 @@ namespace MissionPlanner
             }
             catch { }
 
-            var t = Type.GetType("Mono.Runtime");
-            MONO = (t != null);
+            MONO = Settings.isUnix;
 
             try
             {

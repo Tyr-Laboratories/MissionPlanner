@@ -310,12 +310,6 @@ namespace MissionPlanner.Utilities
             return _GetRunningDirectory;
         }
 
-        static bool isMono()
-        {
-            var t = Type.GetType("Mono.Runtime");
-            return (t != null);
-        }
-
         public static bool isUnix = Environment.OSVersion.Platform == PlatformID.Unix;
 
         /// <summary>
@@ -324,7 +318,7 @@ namespace MissionPlanner.Utilities
         /// <returns></returns>
         public static string GetDataDirectory()
         {
-            if (isMono())
+            if (isUnix)
             {
                 return GetUserDataDirectory();
             }
@@ -352,7 +346,9 @@ namespace MissionPlanner.Utilities
             var path = "";
             if (isUnix && !Directory.Exists(oldApproachPath)) // Do not use new AppData path if old path already exists
             {                                                 // E.g. do not migrate to new aproach if directory exists
-                path = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                // .NET gives no path for a folder that is not there yet, as for a new user
+                path = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+                    Environment.SpecialFolderOption.Create);
             }
             else
             {

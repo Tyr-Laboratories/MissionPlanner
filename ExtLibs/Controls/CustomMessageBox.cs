@@ -293,8 +293,7 @@ namespace MissionPlanner.MsgBox
             Rectangle screenRectangle = msgBoxFrm.RectangleToScreen(msgBoxFrm.ClientRectangle);
             int titleHeight = screenRectangle.Top - msgBoxFrm.Top;
 
-            var t = Type.GetType("Mono.Runtime");
-            if ((t != null))
+            if (Utilities.Settings.isUnix)
                 titleHeight = 25;
 
             switch (buttons)

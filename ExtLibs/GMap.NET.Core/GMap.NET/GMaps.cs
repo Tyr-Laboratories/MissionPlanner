@@ -111,7 +111,7 @@ namespace GMap.NET
       bool? isRunningOnMono;
 
       /// <summary>
-      /// return true if running on mono
+      /// return true if running on Linux or macOS, on Mono or .NET
       /// </summary>
       /// <returns></returns>
       public bool IsRunningOnMono
@@ -122,7 +122,7 @@ namespace GMap.NET
             {
                try
                {
-                  isRunningOnMono = (Type.GetType("Mono.Runtime") != null);
+                  isRunningOnMono = Environment.OSVersion.Platform == PlatformID.Unix;
                   return isRunningOnMono.Value;
                }
                catch
