@@ -248,6 +248,10 @@ namespace MissionPlanner.GCSViews
             log.Info("Ctor Start");
 
             InitializeComponent();
+#if LIBDESKTOP
+            BUT_joystick.Dispose();
+            but_disablejoystick.Dispose();
+#endif
 
             log.Info("Components Done");
 
@@ -1262,7 +1266,9 @@ namespace MissionPlanner.GCSViews
 
         private void BUT_joystick_Click(object sender, EventArgs e)
         {
+#if !LIBDESKTOP
             new JoystickSetup().ShowUserControl();
+#endif
         }
 
 
@@ -3881,11 +3887,13 @@ namespace MissionPlanner.GCSViews
                          tracklast.AddSeconds(Settings.Instance.GetDouble("FD_MapUpdateDelay", 0.3)) < DateTime.Now) ||
                         tracklast.AddSeconds(2) < DateTime.Now)
                     {
+#if !LIBDESKTOP
                         // show disable joystick button
                         if (MainV2.joystick != null && MainV2.joystick.enabled)
                         {
                             this.BeginInvoke((MethodInvoker) delegate { but_disablejoystick.Visible = true; });
                         }
+#endif
 
                         if (MainV2.comPort.MAV.cs.Location != PointLatLngAlt.Zero)
                         {

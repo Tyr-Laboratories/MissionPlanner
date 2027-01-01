@@ -30,6 +30,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             InitializeComponent();
 #if LIBDESKTOP
             CHK_beta.Dispose();
+            BUT_Joystick.Dispose();
+            label96.Dispose();
 #endif
             CMB_Layout.Items.Add(DisplayNames.Basic);
             CMB_Layout.Items.Add(DisplayNames.Advanced);
@@ -557,7 +559,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void BUT_Joystick_Click(object sender, EventArgs e)
         {
+#if !LIBDESKTOP
             new JoystickSetup().ShowUserControl();
+#endif
         }
 
         private void CMB_distunits_SelectedIndexChanged(object sender, EventArgs e)

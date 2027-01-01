@@ -275,10 +275,12 @@ namespace MissionPlanner.GCSViews
                 //AddBackstageViewPage(typeof(ConfigHWCAN), "CAN", isConnected, opt);
                 AddBackstageViewPage(typeof(ConfigDroneCAN), "DroneCAN/UAVCAN", true, opt);
             }
+#if !LIBDESKTOP
             if (MainV2.DisplayConfiguration.displayJoystick)
             {
                 AddBackstageViewPage(typeof(Joystick.JoystickSetup), "Joystick", true, opt);
             }
+#endif
 
             if (MainV2.DisplayConfiguration.displayCompassMotorCalib)
             {

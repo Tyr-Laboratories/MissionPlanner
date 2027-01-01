@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
 using MissionPlanner.Controls.BackstageView;
+using MissionPlanner.GCSViews;
 
 namespace MissionPlannerLinux.Tests
 {
@@ -34,7 +36,9 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void ListensOnThisMachineAlone()
         {
-            var program = new Running("ground", connections: Connections);
+            var program = new Running("ground", connections: Connections,
+                // as the Mission Planner before this one can have saved them
+                settings: "<beta_updates>True</beta_updates><update_check>1/1/2026</update_check><joystick_name>Gamepad</joystick_name><joy_elevons>True</joy_elevons>");
             try
             {
                 var heard = new HashSet<string>();
@@ -42,7 +46,7 @@ namespace MissionPlannerLinux.Tests
                 for (; time.Elapsed < TimeSpan.FromSeconds(50); Thread.Sleep(50))
                     // the one of the tests came first, and has what only one of them can have
                     heard.UnionWith(Running.Listens(program.Id).Concat(Running.Listens(Environment.ProcessId)));
-                program.Ready();
+                StringAssert.Contains(program.Ready(), "\nopen at the start: MainV2\n");
                 CollectionAssert.AreEquivalent(new[] { "udp 127.0.0.1:5601" }, heard.ToArray(), string.Join(", ", heard));
             }
             finally
@@ -70,6 +74,13 @@ namespace MissionPlannerLinux.Tests
             Assert.IsFalse(Shows("FlightPlanner", "lnk_kml"), "View KML opens the web server's page");
             App.Settle();
             App.Picture("plan.png").Dispose();
+            OpenPlanner();
+            Assert.AreEqual((1, 0), App.Ask(() => (MainV2.instance.Controls.Find("chk_analytics", true).Length,
+                MainV2.instance.Controls.Find("CHK_beta", true).Length)), "Planner has Beta Updates");
+        }
+
+        static void OpenPlanner()
+        {
             App.Do(() => MainV2.View.ShowScreen("SWConfig"));
             App.Do(() =>
             {
@@ -78,8 +89,58 @@ namespace MissionPlannerLinux.Tests
             });
             App.Settle();
             App.Picture("planner.png").Dispose();
-            Assert.AreEqual((1, 0), App.Ask(() => (MainV2.instance.Controls.Find("chk_analytics", true).Length,
-                MainV2.instance.Controls.Find("CHK_beta", true).Length)), "Planner has Beta Updates");
+        }
+
+        [TestMethod]
+        public void NoPageEnablesAJoystick()
+        {
+            Assert.IsFalse(typeof(MainV2).Assembly.GetTypes().Any(type => type.Name == "JoystickSetup"), "it has the page");
+            App.Do(() => MainV2.View.ShowScreen("HWConfig"));
+            Assert.IsFalse(App.Ask(() => StartupHook.Find(MainV2.View.current.Control).Pages.OfType<BackstageViewPage>()
+                .Any(page => page.LinkText.Contains("Joystick"))), "Setup has it");
+            App.Settle();
+            App.Picture("setup.png").Dispose();
+            OpenPlanner();
+            App.Do(() =>
+            {
+                MainV2.View.ShowScreen("FlightData");
+                FlightData.instance.tabControlactions.SelectedTab = FlightData.instance.tabActions;
+            });
+            App.Settle();
+            App.Picture("actions.png").Dispose();
+            IEnumerable<Control> All(Control control) => control.Controls.Cast<Control>().SelectMany(All).Prepend(control);
+            Assert.AreEqual("", App.Ask(() => string.Join(", ", All(MainV2.instance).Concat(All(FlightData.instance))
+                .Where(c => (c.Name + c.Text).Contains("joystick", StringComparison.OrdinalIgnoreCase)).Select(c => c.Name))));
+        }
+
+        // One that is not known counts as a lost packet. This is a log of a link that lost none, over the sequence's end.
+        [TestMethod]
+        public void KnowsEachMessageOfOurArduPilot()
+        {
+            var info = MAVLink.MAVLINK_MESSAGE_INFOS.GetMessageInfo(11050);
+            Assert.AreEqual("GPS_STATUS_EXTENDED", info.name);
+            var writer = new MAVLink.MavlinkParse();
+            var log = new MemoryStream();
+            for (var i = 0; i < 300; i++)
+            {
+                var packet = writer.GenerateMAVLinkPacket20(i % 5 == 0 ? (MAVLink.MAVLINK_MSG_ID) 11050 : MAVLink.MAVLINK_MSG_ID.HEARTBEAT,
+                    i % 5 == 0 ? Activator.CreateInstance(info.type) : new MAVLink.mavlink_heartbeat_t { mavlink_version = 3 }, false, 1, 1, i % 256);
+                // each after its time, in millionths of a second
+                var time = BitConverter.GetBytes((DateTime.UtcNow - DateTime.UnixEpoch).Ticks / 10 + i * 10000);
+                Array.Reverse(time);
+                log.Write(time);
+                log.Write(packet);
+            }
+
+            log.Position = 0;
+            using (var port = new MAVLinkInterface { logreadmode = true, logplaybackfile = new BinaryReader(log) })
+            {
+                var heard = 0;
+                port.OnPacketReceived += (sender, message) => heard++;
+                while (log.Position < log.Length)
+                    port.readPacketAsync().Wait();
+                Assert.AreEqual((300, 0f), (heard, port.MAVlist[1, 1].packetslost));
+            }
         }
 
         // The tests have a network that leads nowhere.

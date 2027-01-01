@@ -544,8 +544,10 @@
  </ItemGroup>
 
  <!-- A new version comes with the ground station's own release. The web server asks for no password, and can
-      command the aircraft. -->
+      command the aircraft. So can the buttons of a joystick, and the sticks are another program's. -->
  <ItemGroup Condition="'$(LibDesktop)' == 'true'">
+   <Compile Remove="Joystick\**" />
+   <EmbeddedResource Remove="Joystick\**" />
    <Compile Remove="Utilities\Update.cs" />
    <Compile Remove="Utilities\httpserver.cs" />
    <None Remove="hud.html" />

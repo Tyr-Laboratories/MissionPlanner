@@ -1726,6 +1726,7 @@ namespace MissionPlanner
                                     break;
                                 }
                             }
+#endif
 
                             // load version specific config
                             ParameterMetaDataRepositoryAPMpdef.GetMetaDataVersioned(VersionDetection.GetVersion(comPort.MAV.VersionString));
@@ -3716,6 +3717,7 @@ namespace MissionPlanner
                     });
                 }
 
+#if !LIBDESKTOP
                 if (cmds.ContainsKey("joy") && cmds.ContainsKey("type"))
                 {
                     if (cmds["type"].ToLower() == "plane")
@@ -3747,6 +3749,7 @@ namespace MissionPlanner
                         CustomMessageBox.Show("Failed to start joystick");
                     }
                 }
+#endif
 
                 if (cmds.ContainsKey("rtk"))
                 {
