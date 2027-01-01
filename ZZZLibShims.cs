@@ -283,6 +283,7 @@ namespace tlogThumbnailHandler
     }
 }
 
+#if !LIBDESKTOP // a desktop has IronPython
 namespace Microsoft.Scripting.Hosting
 {
     public sealed class ScriptSource
@@ -402,9 +403,11 @@ namespace Microsoft.Scripting.Utils
     }
 
 }
+#endif
 
 public delegate int GetInt();
 
+#if !LIBDESKTOP // a desktop has IronPython
 namespace  IronPython.Runtime
 {
 
@@ -422,6 +425,7 @@ namespace IronPython.Runtime.Exceptions
 
     public delegate TracebackDelegate TracebackDelegate(TraceBackFrame frame, string result, object payload);
 }
+#endif
 
 namespace SharpAdbClient
 {[Flags]
@@ -501,6 +505,7 @@ namespace SharpAdbClient
         void KillAdb();
     }
 }
+#if !LIBDESKTOP // a desktop has IronPython
 namespace IronPython.Hosting
 {
     public class Python
@@ -515,6 +520,8 @@ namespace IronPython.Hosting
         }
     }
 }
+#endif
+
 public class OpenGLtest: UserControl
 {
     public static OpenGLtest instance;   
@@ -534,6 +541,7 @@ public class OpenGLtest2: OpenGLtest
 }
 
 
+#if !LIBDESKTOP // a desktop has DotSpatial
 namespace DotSpatial.Data{}
 namespace DotSpatial.Projections{
     public class ProjectionInfo
@@ -845,6 +853,8 @@ public class Reproject
         }
     }
 }
+#endif
+
 namespace DotSpatial.Symbology {}
 
 namespace SkiaSharp.Views.Desktop
@@ -937,13 +947,6 @@ public class SKControl : Control
 		}
 	}
 }
-}
-
-namespace MissionPlanner.Log
-{
-    public partial class LogIndex : Form
-    {
-    }
 }
 
 namespace System.Windows.Forms

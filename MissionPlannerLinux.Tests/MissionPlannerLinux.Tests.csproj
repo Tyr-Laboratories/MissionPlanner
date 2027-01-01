@@ -16,5 +16,7 @@
     <!-- The Skia that ships with the program on Linux. -->
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <!-- See MissionPlannerLib.csproj. -->
+    <PackageReference Include="System.Drawing.Common" Version="4.7.0" ExcludeAssets="all" />
   </ItemGroup>
 </Project>

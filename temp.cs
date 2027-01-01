@@ -994,8 +994,10 @@ namespace MissionPlanner
 
         private void but_3dmap_Click(object sender, EventArgs e)
         {
+#if !LIBDESKTOP // it has no 3D map, and would open an empty window
             var ogl = new OpenGLtest2();
             var frm = ogl.ShowUserControl();
+#endif
         }
 
         private void but_anonlog_Click(object sender, EventArgs e)

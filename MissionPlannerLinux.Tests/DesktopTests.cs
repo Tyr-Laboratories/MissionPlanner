@@ -1,7 +1,15 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using DotSpatial.Data;
+using IronPython.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MissionPlanner.Log;
 using MissionPlanner.Utilities;
+using NetTopologySuite.Geometries;
 
 namespace MissionPlannerLinux.Tests
 {
@@ -26,6 +34,77 @@ namespace MissionPlannerLinux.Tests
                 {
                     Environment.SetEnvironmentVariable("XDG_DATA_HOME", before);
                 }
+        }
+
+        [TestMethod]
+        public void APythonScriptRuns()
+        {
+            var engine = Python.CreateEngine();
+            Assert.AreEqual(42, engine.CreateScriptSourceFromString("import os\n6*7").Execute(engine.CreateScope()));
+        }
+
+        // With Mission Planner's own functions, as from the Data page.
+        [TestMethod]
+        public void AnEndlessScriptCanBeStopped()
+        {
+            var file = Path.Combine(Folder(), "endless.py");
+            File.WriteAllText(file, "Script.Sleep(1)\nprint('yaw %d' % cs.yaw)\nwhile True:\n    a = 1\n");
+            // Python writes as the console does. A program's writes UTF-8, and the test host's UTF-16.
+            var console = Console.Out;
+            Console.SetOut(new StreamWriter(Stream.Null));
+            var script = new MissionPlanner.Script(true);
+            Console.SetOut(console);
+            var run = Task.Run(() => script.runScript(file));
+            Assert.IsFalse(run.Wait(1000), "it ended by itself");
+            script.Stop();
+            Assert.IsTrue(run.Wait(3000), "it runs on");
+            StringAssert.Contains(script.OutputWriter.RetrieveWrittenString(), "yaw 0");
+        }
+
+        [TestMethod]
+        public void AShpFileOpens()
+        {
+            var file = Path.Combine(Folder(), "square.shp");
+            using (var square = new FeatureSet(FeatureType.Polygon))
+            {
+                square.AddFeature(new Polygon(new LinearRing(new[]
+                {
+                    new Coordinate(0, 0), new Coordinate(0, 1), new Coordinate(1, 1), new Coordinate(1, 0),
+                    new Coordinate(0, 0)
+                })));
+                square.SaveAs(file, true);
+            }
+
+            using (var read = FeatureSet.Open(file))
+                Assert.IsTrue(read.Features.Single().Geometry.Coordinates.Distinct().Count() == 4);
+        }
+
+        [TestMethod]
+        public void TheLogIndexOpens()
+        {
+            LogIndex index = null;
+            using (var forms = FormsThread.Run(new Form()))
+                Assert.IsTrue(forms.Ask(() =>
+                {
+                    index = new LogIndex();
+                    index.Show();
+                    var controls = index.Controls.Count;
+                    index.Close();
+                    return controls > 0;
+                }));
+        }
+
+        [TestMethod]
+        public void The3DButtonDoesNothing()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+                Assert.AreEqual(1, forms.Ask(() =>
+                {
+                    var page = new MissionPlanner.temp();
+                    typeof(MissionPlanner.temp).GetMethod("but_3dmap_Click", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .Invoke(page, new object[] { null, null });
+                    return Application.OpenForms.Count;
+                }));
         }
     }
 }
