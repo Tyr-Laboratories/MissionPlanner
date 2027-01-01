@@ -25,17 +25,21 @@ namespace MissionPlannerLinux.Tests
         static MAVLink.MAVLinkParamList Parameters => MainV2.comPort.MAV.param;
 
         [ClassInitialize]
-        public static void Connect(TestContext context)
+        public static void Connect(TestContext context) => Connect(0);
+
+        // All classes are on one network, so each has an instance, with ports of its own.
+        public static void Connect(int instance)
         {
-            simulator = Process.Start(new ProcessStartInfo("qemu-x86_64", "/opt/arduplane/arduplane --model plane --speedup 5 " +
-                "--home 47.5,8.5,500,90 --defaults /opt/arduplane/plane.parm --serial0 udpclient:127.0.0.1:14550")
+            var port = 14550 + 10 * instance;
+            simulator = Process.Start(new ProcessStartInfo("qemu-x86_64", "/opt/arduplane/arduplane --model plane --speedup 5 --instance " + instance +
+                " --home 47.5,8.5,500,90 --defaults /opt/arduplane/plane.parm --serial0 udpclient:127.0.0.1:" + port)
                 { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true });
             simulator.OutputDataReceived += (s, e) => { };
             simulator.ErrorDataReceived += (s, e) => { };
             simulator.BeginOutputReadLine();
             simulator.BeginErrorReadLine();
 
-            App.Start();
+            App.Start("<UDP_port>" + port + "</UDP_port>");
             App.Do(() => MainV2._connectionControl.CMB_serialport.Text = "UDP");
             var button = App.Ask(() => MainV2.instance.MainMenu.RectangleToScreen(MainV2.instance.MenuConnect.Bounds));
             App.X("mousemove " + (button.X + button.Width / 2) + " " + (button.Y + button.Height / 2) + " click 1");
@@ -44,6 +48,8 @@ namespace MissionPlannerLinux.Tests
             App.X("key Return");
             App.Wait(() => Parameters.TotalReported > 1000 && Parameters.TotalReceived == Parameters.TotalReported && Dialog() == null,
                 35, "not connected");
+            // In the end the title names the aircraft, and in the same turn Setup or Config opens again if it is shown.
+            App.Wait(() => App.Ask(() => MainV2.instance.Text.Contains(" on ")), 10, "the connection does not end");
         }
 
         [ClassCleanup(ClassCleanupBehavior.EndOfClass)]

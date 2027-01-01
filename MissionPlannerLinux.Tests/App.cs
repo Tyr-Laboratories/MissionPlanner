@@ -27,11 +27,11 @@ namespace MissionPlannerLinux.Tests
             return home;
         }
 
-        public static void Start()
+        public static void Start(string settings = "")
         {
             if (thread.IsAlive)
                 return;
-            Environment.SetEnvironmentVariable("XDG_DATA_HOME", NewHome());
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", NewHome(settings: settings));
             // no map server is asked
             GMap.NET.GMaps.Instance.Mode = GMap.NET.AccessMode.CacheOnly;
             thread.Start();
