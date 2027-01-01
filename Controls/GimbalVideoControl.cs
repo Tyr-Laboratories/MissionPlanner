@@ -34,6 +34,7 @@ namespace MissionPlanner.Controls
         private Tuple<uint, byte> settingsCameraAddress;
 
         private readonly GStreamer _stream = new GStreamer();
+        private readonly NewestPicture _newest;
 
         private HashSet<Keys> heldKeys = new HashSet<Keys>();
         private HashSet<Keys> boundHoldKeys = new HashSet<Keys>();
@@ -118,6 +119,7 @@ namespace MissionPlanner.Controls
                 return;
             }
 
+            _newest = new NewestPicture(this, ShowPicture);
             _stream.OnNewImage += RenderFrame;
 
             // Set up the auto-connect timer
@@ -212,11 +214,7 @@ namespace MissionPlanner.Controls
 
         private void RenderFrame(object sender, MPBitmap image)
         {
-            var picture = image == null || image.Width <= 0 || image.Height <= 0 ? null : MainV2.OwnPicture(image);
-            if (InvokeRequired)
-                BeginInvoke(new Action(() => ShowPicture(picture)));
-            else
-                ShowPicture(picture);
+            _newest.Show(image == null || image.Width <= 0 || image.Height <= 0 ? null : MainV2.OwnPicture(image));
         }
 
         private void ShowPicture(Bitmap picture)

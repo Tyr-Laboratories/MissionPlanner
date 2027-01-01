@@ -49,6 +49,40 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // Whole pictures would wait for a window that is busy, 8 MB each at this size.
+        [TestMethod]
+        public void PicturesDoNotPileUp()
+        {
+            var shown = new List<Color>();
+            var box = new System.Windows.Forms.PictureBox();
+            var form = new System.Windows.Forms.Form();
+            form.Controls.Add(box);
+            using (var forms = FormsThread.Run(form))
+            using (var busy = new ManualResetEventSlim())
+            {
+                var newest = new NewestPicture(box, picture => shown.Add(picture?.GetPixel(0, 0) ?? Color.Empty));
+                WeakReference Give(int i)
+                {
+                    var picture = new Bitmap(1920, 1080);
+                    picture.SetPixel(0, 0, Color.FromArgb(255, i, 0, 0));
+                    newest.Show(picture);
+                    return new WeakReference(picture.nativeSkBitmap);
+                }
+
+                box.BeginInvoke(new Action(busy.Wait));
+                var pictures = Enumerable.Range(1, 50).Select(Give).ToList();
+                GC.Collect();
+                var alive = pictures.Count(p => p.IsAlive);
+                busy.Set();
+                forms.Ask(() => 0);
+                Assert.AreEqual(Color.FromArgb(255, 50, 0, 0), shown.Last(), "the newest");
+                newest.Show(null);
+                forms.Ask(() => 0);
+                Assert.AreEqual(Color.Empty, shown.Last(), "the end");
+                Assert.IsTrue(alive <= 2, alive + " pictures wait");
+            }
+        }
+
         [TestMethod]
         public void AVideoThatCannotRunLeavesTheOthersPicture()
         {
