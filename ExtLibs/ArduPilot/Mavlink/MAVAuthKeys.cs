@@ -124,7 +124,7 @@ namespace MissionPlanner.Mavlink
             try
             {
                 return NetworkInterface.GetAllNetworkInterfaces()
-                    .Select(nic => nic.GetPhysicalAddress().GetAddressBytes()).ToList();
+                    .Select(Crypto.GetMacAddress).ToList();
             }
             catch (Exception ex)
             {

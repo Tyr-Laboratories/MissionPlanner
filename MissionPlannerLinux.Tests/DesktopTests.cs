@@ -1,17 +1,20 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Reflection;
-using System.Threading.Tasks;
-using System.Xml.Linq;
+using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml.Linq;
 using DotSpatial.Data;
 using IronPython.Hosting;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
 using MissionPlanner.Comms;
 using MissionPlanner.Log;
+using MissionPlanner.Mavlink;
 using MissionPlanner.Utilities;
 using NetTopologySuite.Geometries;
 
@@ -110,6 +113,20 @@ namespace MissionPlannerLinux.Tests
         {
             var engine = Python.CreateEngine();
             Assert.AreEqual(42, engine.CreateScriptSourceFromString("import os\n6*7").Execute(engine.CreateScope()));
+        }
+
+        // The file is encrypted with the address of the first network interface, and a loopback has none. Mission Planner
+        // on Mono writes and reads it so, and somebody can go back to that.
+        [TestMethod]
+        public void SigningKeysAreWrittenAsOnMono()
+        {
+            var file = (string) typeof(MAVAuthKeys).GetField("keyfile", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            Assert.AreEqual(NetworkInterfaceType.Loopback, NetworkInterface.GetAllNetworkInterfaces()[0].NetworkInterfaceType);
+            MAVAuthKeys.AddKey("a key of today", "a word");
+            MAVAuthKeys.Save();
+            using (var mono = new Crypto(new byte[0]))
+                StringAssert.Contains(Encoding.UTF8.GetString(mono.DecryptBuffer(File.ReadAllBytes(file))), "a key of today");
         }
 
         // Python writes as the console does. A program's writes UTF-8, and the test host's UTF-16.

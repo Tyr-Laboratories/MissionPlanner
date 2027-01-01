@@ -36,6 +36,16 @@ namespace MissionPlanner.Utilities
         {
         }
 
+        /// <summary>
+        /// The address of a network interface. One that has none, as the loopback, gives no bytes: .NET on Linux
+        /// gives six zeros there, where Mono and Windows give nothing.
+        /// </summary>
+        public static byte[] GetMacAddress(NetworkInterface nic)
+        {
+            var address = nic.GetPhysicalAddress().GetAddressBytes();
+            return address.All(part => part == 0) ? new byte[0] : address;
+        }
+
         private static byte[] GetFirstMacAddress()
         {
             try
@@ -43,10 +53,10 @@ namespace MissionPlanner.Utilities
                 var macAddr = (
                     from nic in NetworkInterface.GetAllNetworkInterfaces()
                     // where nic.OperationalStatus == OperationalStatus.Up
-                    select nic.GetPhysicalAddress()
+                    select GetMacAddress(nic)
                     ).FirstOrDefault();
 
-                return macAddr.GetAddressBytes();
+                return macAddr ?? new byte[0];
             }
             catch
             {
