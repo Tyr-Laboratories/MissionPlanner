@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <AssemblyName>MissionPlanner</AssemblyName>
+    <!-- The title shows the program's version, which is the library's. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText($(MSBuildThisFileDirectory)../Properties/AssemblyInfo.cs)), `AssemblyFileVersion\("([0-9.]+)`).Groups[1].Value)</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Known holes in packages are told, and do not stop the build. -->
@@ -45,7 +47,7 @@
   </ItemGroup>
   <!-- What the Windows program has beside it, and the library does not bring. -->
   <ItemGroup>
-    <None Include="..\ChangeLog.txt;..\SerialOptionRules.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ChangeLog.txt;..\SerialOptionRules.json;..\mpdesktop150.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\graphs\*.xml" LinkBase="graphs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\m3u\*" LinkBase="m3u" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\NoFly\*.kmz" LinkBase="NoFly" CopyToOutputDirectory="PreserveNewest" />

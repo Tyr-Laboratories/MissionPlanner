@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -24,6 +25,16 @@ namespace MissionPlannerLinux.Tests
             // The second grid is ExtLibs/SimpleGrid, which the library takes in.
             Assert.AreEqual("MissionPlanner.Grid.GridPlugin,MissionPlanner.SimpleGrid.GridPlugin",
                 string.Join(",", plugins.Select(t => t.FullName).OrderBy(n => n)));
+        }
+
+        // What the title says, and the icon for a desktop's menu.
+        [TestMethod]
+        public void TheProgramHasItsVersionAndItsIcon()
+        {
+            FileVersionInfo Of(string file) => FileVersionInfo.GetVersionInfo(Path.Combine(Running.Folder, file));
+            StringAssert.StartsWith(Of("MissionPlannerLib.dll").FileVersion, "1.3.");
+            Assert.AreEqual(Of("MissionPlannerLib.dll").FileVersion, Of("MissionPlanner.dll").ProductVersion);
+            Assert.IsTrue(File.Exists(Path.Combine(Running.Folder, "mpdesktop150.png")));
         }
 
         // .NET gives each digit that a value has, and .NET Framework only those that are sure.
