@@ -52,6 +52,10 @@ namespace MissionPlannerLinux
             [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
 
         [DllImport(Library)]
+        public static extern int SDL_setenv([MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string value, int overwrite);
+
+        [DllImport(Library)]
         public static extern int SDL_GetDisplayUsableBounds(int display, out Rect bounds);
 
         [DllImport(Library)]
