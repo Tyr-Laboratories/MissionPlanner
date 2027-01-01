@@ -122,11 +122,7 @@ namespace System.Drawing
         /// </summary>
         public static Bitmap ForVideo(Image picture)
         {
-            // not SKBitmap.Copy: of its result the pixels stay until a collection, disposed of or not
-            var copy = new SKBitmap(picture.nativeSkBitmap.Info);
-            using (var pixels = picture.nativeSkBitmap.PeekPixels())
-                pixels.ReadPixels(copy.Info, copy.GetPixels(), copy.RowBytes);
-            return new Bitmap() { freedByDispose = true, nativeSkBitmap = Immutable(copy) };
+            return new Bitmap() { freedByDispose = true, nativeSkBitmap = Immutable(Copy(picture.nativeSkBitmap)) };
         }
 
         public new static Bitmap FromFile(string filename)

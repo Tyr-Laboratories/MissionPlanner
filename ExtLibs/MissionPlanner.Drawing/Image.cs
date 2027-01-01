@@ -93,12 +93,27 @@ namespace System.Drawing
             return bitmap;
         }
 
+        /// <summary>
+        /// A copy whose pixels go when it is disposed of. Those of SKBitmap.Copy stay until a collection.
+        /// </summary>
+        internal static SKBitmap Copy(SKBitmap bitmap)
+        {
+            var copy = new SKBitmap(bitmap.Info);
+            using (var pixels = bitmap.PeekPixels())
+                pixels.ReadPixels(copy.Info, copy.GetPixels(), copy.RowBytes);
+            return copy;
+        }
+
         /// <summary>Copy-on-write before changing pixels of a bitmap marked immutable.</summary>
         internal void EnsureWritable()
         {
             var bitmap = nativeSkBitmap;
             if (bitmap != null && bitmap.IsImmutable)
-                nativeSkBitmap = bitmap.Copy();
+            {
+                nativeSkBitmap = Copy(bitmap);
+                if (freedByDispose)
+                    bitmap.Dispose();
+            }
             InvalidateDrawCache();
         }
 

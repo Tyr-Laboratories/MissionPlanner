@@ -63,6 +63,13 @@ namespace MissionPlannerLinux.Tests
                 for (var i = 0; i < 300; i++)
                     MainV2.ShowVideo(hud, image);
                 Assert.AreEqual(0, GC.CollectionCount(2) - collections, "collections");
+                // the gimbal's window draws its target on them
+                for (var i = 0; i < 100; i++)
+                    using (var picture = MainV2.OwnPicture(image))
+                    using (Graphics.FromImage(picture))
+                    {
+                    }
+
                 var more = (Process.GetCurrentProcess().WorkingSet64 - memory) / 1000000;
                 Assert.IsTrue(more < 50, more + " MB");
             }
