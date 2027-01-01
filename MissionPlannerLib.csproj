@@ -115,7 +115,7 @@
     <Compile Remove="Msi\**" />
     <Compile Remove="obj3\**" />
     <Compile Remove="Plugins\**" />
-    <Compile Remove="plugins\Dowding\**" />
+    <Compile Remove="plugins\**" />
     <Compile Remove="resedit\**" />
     <Compile Remove="SikRadio\**" />
     <Compile Remove="Updater\**" />
@@ -211,7 +211,7 @@
     <EmbeddedResource Remove="Msi\**" />
     <EmbeddedResource Remove="obj3\**" />
     <EmbeddedResource Remove="Plugins\**" />
-    <EmbeddedResource Remove="plugins\Dowding\**" />
+    <EmbeddedResource Remove="plugins\**" />
     <EmbeddedResource Remove="resedit\**" />
     <EmbeddedResource Remove="SikRadio\**" />
     <EmbeddedResource Remove="Updater\**" />
@@ -306,7 +306,7 @@
     <None Remove="Msi\**" />
     <None Remove="obj3\**" />
     <None Remove="Plugins\**" />
-    <None Remove="plugins\Dowding\**" />
+    <None Remove="plugins\**" />
     <None Remove="resedit\**" />
     <None Remove="SikRadio\**" />
     <None Remove="Updater\**" />
@@ -417,17 +417,17 @@
 
  <ItemGroup Condition="'$(LibDesktop)' != 'true'">
 
-   <Compile Include="Plugins\example-watchbutton.cs" />
+   <Compile Include="plugins\example-watchbutton.cs" />
 
-   <Compile Include="Plugins\example.cs" />
+   <Compile Include="plugins\example.cs" />
 
    <Compile Include="Plugins\example10-canlogfile.cs" />
 
-   <Compile Include="Plugins\example11-trace.cs" />
+   <Compile Include="plugins\example11-trace.cs" />
 
-   <Compile Include="Plugins\example12-forwarding.cs" />
+   <Compile Include="plugins\example12-forwarding.cs" />
 
-   <Compile Include="Plugins\example13-herelink2.cs" />
+   <Compile Include="plugins\example13-herelink2.cs" />
 
    <Compile Include="Plugins\example14-mass.cs" />
 
@@ -441,45 +441,45 @@
 
    <Compile Include="Plugins\example19-multiforward.cs" />
 
-   <Compile Include="Plugins\example2-menu.cs" />
+   <Compile Include="plugins\example2-menu.cs" />
 
-   <Compile Include="Plugins\example2.cs" />
+   <Compile Include="plugins\example2.cs" />
 
    <Compile Include="Plugins\example20-multiplepositions.cs" />
 
    <Compile Include="Plugins\example21-persistentsimple.cs" />
 
-   <Compile Include="Plugins\example22-fontsize.cs" />
+   <Compile Include="plugins\example22-fontsize.cs" />
 
-   <Compile Include="Plugins\example3-fencedist.cs" />
+   <Compile Include="plugins\example3-fencedist.cs" />
 
-   <Compile Include="Plugins\example3.cs" />
+   <Compile Include="plugins\example3.cs" />
 
-   <Compile Include="Plugins\example4-herelink.cs" />
+   <Compile Include="plugins\example4-herelink.cs" />
 
-   <Compile Include="Plugins\example4.cs" />
+   <Compile Include="plugins\example4.cs" />
 
-   <Compile Include="Plugins\example5-latencytracker.cs" />
+   <Compile Include="plugins\example5-latencytracker.cs" />
 
-   <Compile Include="Plugins\example5.cs" />
+   <Compile Include="plugins\example5.cs" />
 
-   <Compile Include="Plugins\example6-mapicondesc.cs" />
+   <Compile Include="plugins\example6-mapicondesc.cs" />
 
-   <Compile Include="Plugins\example6.cs" />
+   <Compile Include="plugins\example6.cs" />
 
-   <Compile Include="Plugins\example7-canrtcm.cs" />
+   <Compile Include="plugins\example7-canrtcm.cs" />
 
-   <Compile Include="Plugins\example7.cs" />
+   <Compile Include="plugins\example7.cs" />
 
-   <Compile Include="Plugins\example8-modechange.cs" />
+   <Compile Include="plugins\example8-modechange.cs" />
 
-   <Compile Include="Plugins\example8.cs" />
+   <Compile Include="plugins\example8.cs" />
 
-   <Compile Include="Plugins\example9-hudonoff.cs" />
+   <Compile Include="plugins\example9-hudonoff.cs" />
 
-   <Compile Include="Plugins\generator.cs" />
+   <Compile Include="plugins\generator.cs" />
 
-   <Compile Include="Plugins\InitialParamsCalculator.cs" />
+   <Compile Include="plugins\InitialParamsCalculator.cs" />
 
  </ItemGroup>
 
