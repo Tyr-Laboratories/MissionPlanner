@@ -86,7 +86,7 @@ namespace MissionPlannerLinux.Tests
         public static void StartAll(TestContext context)
         {
             before = Files();
-            foreach (var state in new[] { "window", "plain", "start", "box", "page", "pages" })
+            foreach (var state in new[] { "window", "plain", "start", "failed", "box", "page", "pages" })
                 running[state] = new Running(state);
         }
 
@@ -117,6 +117,9 @@ namespace MissionPlannerLinux.Tests
 
         [TestMethod]
         public void TerminatedWhileItStarts() => StringAssert.Contains(Terminated("start"), "answer None");
+
+        [TestMethod]
+        public void TerminatedAfterAFailedStart() => Terminated("failed");
 
         [TestMethod]
         public void TerminatedWithAQuestionOpen() => StringAssert.Contains(Terminated("box"), "answer None");

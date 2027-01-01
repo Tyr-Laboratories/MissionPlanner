@@ -63,13 +63,14 @@ namespace MissionPlannerLinux
                 Post(() => MainV2.instance.WindowState = FormWindowState.Maximized);
         }
 
-        // The main form closes its splash at the end of its loading. Before that it must not be closed itself.
-        static bool IsLoaded => MissionPlanner.Program.Splash is { IsDisposed: true };
+        // True in the main form's own loop. It does not run while that form loads, which must not be closed then,
+        // and it runs also when the loading has failed. A dialog has a loop of its own.
+        static bool IsInMainLoop => Application.MessageLoop && Application.MWFThread.Current.Context?.MainForm is MainV2;
 
         // As the button of its frame. It is of no use while a dialog is open, as on Windows.
         public static void Close() => Post(() =>
         {
-            if (IsLoaded && !Forms().Any(form => form.Modal))
+            if (IsInMainLoop)
                 MainV2.instance.Close();
         });
 
@@ -79,7 +80,7 @@ namespace MissionPlannerLinux
         {
             if (Forms().LastOrDefault(form => form.Modal) is { } dialog)
                 dialog.Close();
-            else if (IsLoaded && !closing)
+            else if (IsInMainLoop && !closing)
             {
                 closing = true;
                 MainV2.instance.Close();

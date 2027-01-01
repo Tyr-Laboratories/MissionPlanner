@@ -24,9 +24,9 @@ internal class StartupHook
 
     static void Prepare(string state)
     {
-        if (state == "start")
+        if (state == "start" || state == "failed")
         {
-            // the main form shows its first page as it loads, and here a question comes up then
+            // the main form shows its first page as it loads, and here a question comes up then, or a fault
             var asked = false;
             MainSwitcher.ApplyTheme += page =>
             {
@@ -34,14 +34,22 @@ internal class StartupHook
                     return;
                 asked = true;
                 Settings.Instance["EndTests"] = state;
+                Console.WriteLine("visible " + MainV2.instance.Visible);
+                if (state == "failed")
+                {
+                    Console.WriteLine("ready");
+                    throw new InvalidOperationException("as the test wants");
+                }
+
                 Console.WriteLine("answer " + CustomMessageBox.Show("Go on?", "Start", CustomMessageBox.MessageBoxButtons.YesNo));
                 // some of what it loads handles messages meanwhile
                 for (var i = 0; i < 20; i++, Thread.Sleep(10))
                     Application.DoEvents();
             };
-            while (Dialog() == null)
+            while (state == "start" && Dialog() == null)
                 Thread.Sleep(20);
-            Console.WriteLine("ready");
+            if (state == "start")
+                Console.WriteLine("ready");
             return;
         }
 
