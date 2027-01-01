@@ -83,6 +83,25 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        [TestMethod]
+        public void OneWindowDoesNotHoldUpTheOthers()
+        {
+            var control = new Restless { BorderStyle = BorderStyle.FixedSingle };
+            var other = new Counter { Top = 200 };
+            var form = new Form();
+            form.Controls.AddRange(new Control[] { control, other });
+            using (var forms = FormsThread.Run(form))
+            {
+                var count = forms.Ask(() =>
+                {
+                    control.Width++;
+                    other.Invalidate();
+                    return other.Paints;
+                });
+                Assert.IsTrue(SpinWait.SpinUntil(() => Volatile.Read(ref other.Paints) > count, 1000));
+            }
+        }
+
         // Each cell has a number, and is painted in the colour of that number.
         sealed class Cells : Control
         {
