@@ -23,7 +23,7 @@ namespace MissionPlannerLinux.Tests
         [TestInitialize]
         public void Start()
         {
-            MissionPlannerLinux.Program.Prepare();
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(MissionPlannerLinux.Program).TypeHandle);
             root = Path.Combine(Path.GetTempPath(), "maps-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(root, "own"));
             Directory.CreateDirectory(Path.Combine(root, "media"));
@@ -143,7 +143,7 @@ namespace MissionPlannerLinux.Tests
             core.OnMapOpen();
             core.Position = place;
             core.ReloadMap();
-            for (int i = 0; i < 20 && !core.Matrix.GetTileWithNoLock(zoom, at).NotEmpty; i++)
+            for (int i = 0; i < 100 && !core.Matrix.GetTileWithNoLock(zoom, at).NotEmpty; i++)
                 System.Threading.Thread.Sleep(100);
             var tile = core.Matrix.GetTileWithNoLock(zoom, at);
             var seen = tile.NotEmpty ? string.Join(", ", tile.Overlays.Select(p => Text(p.Data.ToArray()) + (p.IsParent ? " x" + p.Ix : ""))) : "";

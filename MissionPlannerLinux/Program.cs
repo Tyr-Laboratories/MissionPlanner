@@ -10,7 +10,7 @@ namespace MissionPlannerLinux
     static class Program
     {
         // What .NET has to be told before the pages use it.
-        internal static void Prepare()
+        static Program()
         {
             // It has the character sets of Windows. The page Help is written in one, and drawings and maps of others
             // can be.
@@ -22,7 +22,6 @@ namespace MissionPlannerLinux
 
         internal static int Main(string[] args)
         {
-            Prepare();
             using (var window = new Window("Mission Planner"))
             {
                 Hwnd.Gpu = window.Chip;
