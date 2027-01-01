@@ -373,6 +373,37 @@ namespace MissionPlannerLinux.Tests
             App.Settle();
         }
 
+        // The mouse can be beside what it drags.
+        [TestMethod]
+        public void ADragLeftOfAScrollBarKeepsItsHeight()
+        {
+            Form form = null;
+            VScrollBar bar = null;
+            App.Do(() =>
+            {
+                form = new Form { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(600, 300, 300, 500) };
+                form.Controls.Add(bar = new VScrollBar { Bounds = new Rectangle(100, 20, 16, 400), Maximum = 1000 });
+                form.Show();
+            });
+            try
+            {
+                App.Settle();
+                var at = App.Ask(() => bar.PointToScreen(new Point(8, 22)));
+                App.X($"mousemove {at.X} {at.Y} mousedown 1 mousemove {at.X} {at.Y + 150}");
+                App.Settle();
+                var value = App.Ask(() => bar.Value);
+                Assert.IsTrue(value > 200, value + " beneath");
+                App.X($"mousemove {at.X - 60} {at.Y + 150}");
+                App.Settle();
+                Assert.AreEqual(value, App.Ask(() => bar.Value), "beside");
+            }
+            finally
+            {
+                App.X("mouseup 1");
+                App.Do(form.Close);
+            }
+        }
+
         [TestMethod]
         public void SmallAndBack()
         {
