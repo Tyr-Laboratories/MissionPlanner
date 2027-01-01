@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
 using MissionPlanner.GCSViews;
+using MissionPlanner.Utilities;
 using SkiaSharp;
 
 namespace MissionPlannerLinux.Tests
@@ -406,6 +407,32 @@ namespace MissionPlannerLinux.Tests
                 FlightData.hudGStreamer.Stop();
                 App.X("windowsize " + App.Window + " 1920 1080");
                 App.Settle();
+            }
+        }
+
+        // As a camera's does: its packets come to a port of AutoConnect's list, and that starts the video.
+        [TestMethod]
+        public void AStreamThatArrivesIsShown()
+        {
+            var stream = new AutoConnect.ConnectionInfo("test", true, 5699, AutoConnect.ProtocolType.Udp, AutoConnect.ConnectionFormat.Video,
+                AutoConnect.Direction.Inbound, "udpsrc address=127.0.0.1 port=5699 ! application/x-rtp,encoding-name=JPEG,payload=26 ! " +
+                "rtpjpegdepay ! jpegdec ! videoconvert ! video/x-raw,format=BGRA ! appsink name=outsink sync=false");
+            AutoConnect.connectionInfos.Add(stream);
+            AutoConnect.ProcessEntry(stream);
+            var camera = new GStreamer();
+            camera.Start("videotestsrc is-live=true ! video/x-raw,format=I420,width=320,height=240,framerate=30/1 ! tee name=two ! queue ! " +
+                         "jpegenc ! rtpjpegpay ! udpsink host=127.0.0.1 port=5699 two. ! queue ! videoconvert ! " +
+                         "video/x-raw,format=BGRA ! appsink name=outsink sync=false");
+            try
+            {
+                var pictures = FlightData.myhud.VideoPictures;
+                App.Wait(() => FlightData.myhud.VideoPictures > pictures + 10, 20, "no video");
+            }
+            finally
+            {
+                AutoConnect.connectionInfos.Remove(stream);
+                FlightData.hudGStreamer.Stop();
+                camera.Stop();
             }
         }
     }

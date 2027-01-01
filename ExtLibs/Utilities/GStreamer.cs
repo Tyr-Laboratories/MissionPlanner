@@ -1508,6 +1508,7 @@ namespace MissionPlanner.Utilities
                 "/usr/lib/x86_64-linux-gnu",
                 // rpi
                 "/usr/lib/arm-linux-gnueabihf",
+                "/usr/lib/aarch64-linux-gnu",
                 // current
                 Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
                 // settings
