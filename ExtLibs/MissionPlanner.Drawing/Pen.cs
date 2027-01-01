@@ -36,8 +36,6 @@ namespace System.Drawing
             
             try
             {
-                var loader = SKTypeface.Default;
-
                 Brush = new SolidBrush(Color);
 
                 nativePen = new SKPaint()

@@ -2170,7 +2170,7 @@ public static class Extension
     {
         return new SKPaint
         {
-            Typeface = SKTypeface.FromFamilyName(font.SystemFontName),
+            Typeface = Typefaces.Find(font.SystemFontName),
             TextSize = font.SizeInPoints * 1.33334f,
             StrokeWidth = 2
         };

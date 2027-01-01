@@ -66,17 +66,17 @@ namespace System.Drawing
 
         /// <summary>
         /// Typeface for drawing text in this family. For a Chinese, Japanese or Korean UI, a typeface that
-        /// has those glyphs is used instead, whatever the family. Cached per family/language.
+        /// has those glyphs is used instead, whatever the family.
         /// </summary>
         public static SKTypeface ToSKTypeface(this FontFamily ff)
         {
             var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-            var cjk = language == "zh" || language == "ja" || language == "ko";
-            var id = cjk ? language : "family:" + ff?.Name;
+            if (language != "zh" && language != "ja" && language != "ko")
+                return Typefaces.Find(ff?.Name);
 
             lock (fontcache)
             {
-                if (fontcache.TryGetValue(id, out var typeface))
+                if (fontcache.TryGetValue(language, out var typeface))
                     return typeface;
 
                 var fm = SKFontManager.Default;
@@ -84,12 +84,10 @@ namespace System.Drawing
                     typeface = fm.MatchCharacter("YaHei", new[] { "zh" }, '飞');
                 else if (language == "ja")
                     typeface = fm.MatchCharacter("", new[] { "ja" }, 'フ');
-                else if (language == "ko")
-                    typeface = fm.MatchCharacter("", new[] { "ko" }, '비');
                 else
-                    typeface = SKTypeface.FromFamilyName(ff?.Name);
+                    typeface = fm.MatchCharacter("", new[] { "ko" }, '비');
 
-                fontcache[id] = typeface;
+                fontcache[language] = typeface;
                 return typeface;
             }
         }

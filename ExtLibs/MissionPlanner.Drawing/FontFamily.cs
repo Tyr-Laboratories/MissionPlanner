@@ -12,7 +12,7 @@ namespace System.Drawing
             {
                 try
                 {
-                    return new FontFamily() {Name = SKTypeface.Default.FamilyName};
+                    return new FontFamily() {Name = Typefaces.Default.FamilyName};
                 }
                 catch
                 {
@@ -27,7 +27,7 @@ namespace System.Drawing
             {
                 try
                 {
-                    return new FontFamily() {Name = SKTypeface.Default.FamilyName};
+                    return new FontFamily() {Name = Typefaces.Default.FamilyName};
                 }
                 catch
                 {
