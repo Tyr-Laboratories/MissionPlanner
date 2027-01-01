@@ -487,6 +487,7 @@ namespace MissionPlannerLinux.Tests
         [DataRow(typeof(FolderBrowserDialog))]
         public void AFileDialogOpens(Type type)
         {
+            Environment.SetEnvironmentVariable("HOME", App.NewHome());
             Assert.AreEqual("", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
             if (Directory.Exists(".mono"))
                 Directory.Delete(".mono", true);

@@ -10,7 +10,7 @@ using SkiaSharp;
 namespace MissionPlannerLinux.Tests
 {
     // Mission Planner with its window, in the process of the tests. A process holds one, so a class of tests that
-    // uses it has a process of its own (run.sh). The mouse and the keys come from outside, by xdotool.
+    // uses it has a process of its own (../MissionPlannerLinux/README.md). The mouse and the keys come from outside, by xdotool.
     static class App
     {
         static readonly Thread thread = new Thread(() => Program.Main(new string[0])) { IsBackground = true };

@@ -1,4 +1,4 @@
-<!-- A plugin that upstream ships as a library, for Mission Planner on Linux. Its project imports this last, with
+<!-- A plugin that the Windows program has as a library, for Mission Planner on Linux. Its project imports this last, with
 LibDesktop. MissionPlannerLib takes the place of the Windows program and of all that the project refers to. -->
 <Project>
   <PropertyGroup>

@@ -136,7 +136,7 @@ internal class StartupHook
                 Open("Stats", FlightData.instance.contextMenuStripMap);
                 Do(() =>
                 {
-                    // upstream shows its tab from the second start on
+                    // its tab is shown from the second start on
                     var tab = FlightData.instance.TabListOriginal.First(page => page.Name == "tabDroneID");
                     FlightData.instance.tabControlactions.TabPages.Add(tab);
                     FlightData.instance.tabControlactions.SelectedTab = tab;

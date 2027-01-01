@@ -28,7 +28,7 @@
     <!-- See MissionPlannerLib.csproj. -->
     <PackageReference Include="System.Drawing.Common" Version="4.7.0" ExcludeAssets="all" />
   </ItemGroup>
-  <!-- The plugins that upstream ships as libraries. The program does not refer to them, it finds them in its folder. -->
+  <!-- The plugins that the Windows program has as libraries. The program does not refer to them, it finds them in its folder. -->
   <ItemGroup>
     <Plugin Include="..\ExtLibs\SimpleGrid\MissionPlanner.SimpleGrid.csproj" />
     <Plugin Include="..\ExtLibs\MissionPlanner.Gridv2\MissionPlanner.Gridv2.csproj" />

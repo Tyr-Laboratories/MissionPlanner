@@ -63,6 +63,8 @@ To build the code:
 See [Linux build and download instructions](Linux/README.md). Build with
 `./Linux/build.sh` and launch with `./Linux/run.sh`.
 
+[MissionPlannerLinux](MissionPlannerLinux/README.md) is a program for .NET 10, without Mono.
+
 ## Launching Mission Planner on other system
 
 Mission Planner is available for Android via the Play Store. https://play.google.com/store/apps/details?id=com.michaeloborne.MissionPlanner
