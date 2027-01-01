@@ -37,7 +37,6 @@ internal class StartupHook
                     return;
                 asked = true;
                 Settings.Instance["EndTests"] = state;
-                Console.WriteLine("visible " + MainV2.instance.Visible);
                 if (state == "failed")
                 {
                     Console.WriteLine("ready");
@@ -49,6 +48,8 @@ internal class StartupHook
                 for (var i = 0; i < 20; i++, Thread.Sleep(10))
                     Application.DoEvents();
             };
+            for (; state == "failed" && !asked; Thread.Sleep(20))
+                Answer();
             while (state == "start" && Dialog() == null)
                 Thread.Sleep(20);
             if (state == "start")
@@ -58,9 +59,7 @@ internal class StartupHook
 
         while (!(MainV2.instance is { Visible: true, IsHandleCreated: true } && MainV2.View?.current != null))
         {
-            // the plugin for Drone ID tells a new user something
-            if (Dialog() is { IsHandleCreated: true } dialog)
-                dialog.BeginInvoke((Action) dialog.Close);
+            Answer();
             Thread.Sleep(50);
         }
 
@@ -192,6 +191,13 @@ internal class StartupHook
 
     static void Picture(string name) => System.Diagnostics.Process.Start("import", new[]
         { "-window", "root", Environment.GetEnvironmentVariable("PICTURES") + "/plugin " + name + ".png" }).WaitForExit();
+
+    // The plugin for Drone ID tells a new user something as it loads.
+    static void Answer()
+    {
+        if (Dialog() is { IsHandleCreated: true } dialog)
+            dialog.BeginInvoke((Action) dialog.Close);
+    }
 
     static Form Dialog() => Planner.Forms().LastOrDefault(form => form.Modal);
 
