@@ -175,7 +175,7 @@ public class FormsRender
 
         XplatUI.driver.ClientToScreen(hwnd.client_window, ref x, ref y);
 
-        if (hwnd.hwndbmp != null && hwnd.Mapped && hwnd.Visible && !hwnd.zombie)
+        if (hwnd.HasClient && hwnd.Mapped && hwnd.Visible && !hwnd.zombie)
         {
             Monitor.Enter(XplatUIMine.paintlock);
             try
@@ -206,8 +206,7 @@ public class FormsRender
                             if (hwnd.hwndbmpNC != null)
                                 Canvas.DrawImage(hwnd.hwndbmpNC, 
                                     new SKPoint(x - borders.left, y - borders.top), paint);
-                            if (hwnd.hwndbmp != null)
-                                Canvas.DrawImage(hwnd.hwndbmp, x, y);
+                            hwnd.DrawClient(Canvas, x, y);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;
@@ -227,8 +226,7 @@ public class FormsRender
                     {
                         if (hwnd.DrawNeeded || forcerender)
                         {
-                            if (hwnd.hwndbmp != null)
-                                Canvas.DrawImage(hwnd.hwndbmp, x, y);
+                            hwnd.DrawClient(Canvas, x, y);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;

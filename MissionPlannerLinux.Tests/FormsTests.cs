@@ -11,8 +11,12 @@ namespace MissionPlannerLinux.Tests
     // A Form that runs on a thread of its own, as a program's does.
     sealed class FormsThread : IDisposable
     {
+        // What a control threw. Without a handler the forms ask in a box, which nobody answers.
+        static Exception thrown;
         readonly Form form;
         readonly Thread thread;
+
+        static FormsThread() => Application.ThreadException += (s, e) => thrown = e.Exception;
 
         FormsThread(Form form)
         {
@@ -32,6 +36,8 @@ namespace MissionPlannerLinux.Tests
         {
             form.BeginInvoke((Action) form.Close);
             Assert.IsTrue(thread.Join(10000), "the form did not close");
+            if (Interlocked.Exchange(ref thrown, null) is { } e)
+                throw new AssertFailedException("a control threw", e);
         }
     }
 

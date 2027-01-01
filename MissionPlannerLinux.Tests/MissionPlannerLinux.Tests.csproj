@@ -4,6 +4,9 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\MissionPlannerLinux\Sdl.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\MissionPlannerLib.csproj" />
   </ItemGroup>
   <ItemGroup>
