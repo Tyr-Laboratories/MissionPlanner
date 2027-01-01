@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner;
+using MissionPlanner.Controls.BackstageView;
 using MissionPlanner.GCSViews;
 using MissionPlanner.Utilities;
 using SkiaSharp;
@@ -403,6 +404,27 @@ namespace MissionPlannerLinux.Tests
                 App.X("mouseup 1");
                 App.Do(form.Close);
             }
+        }
+
+        // The menu is made anew with each page that is chosen.
+        [TestMethod]
+        public void TheMenuOfPagesLeavesNoWindows()
+        {
+            App.Do(() => MainV2.View.ShowScreen("SWConfig"));
+            BackstageView Find(Control control) => control as BackstageView ??
+                control.Controls.Cast<Control>().Select(Find).FirstOrDefault(found => found != null);
+            var menu = App.Ask(() => Find(MainV2.View.current.Control));
+            int Windows(int times)
+            {
+                for (var i = 0; i < times; i++)
+                    App.Do(() => menu.DrawMenu(menu.Pages.OfType<BackstageViewPage>().First(), true));
+                App.Settle();
+                lock (Hwnd.windows)
+                    return Hwnd.windows.Count;
+            }
+
+            var once = Windows(1);
+            Assert.AreEqual(once, Windows(5));
         }
 
         // The one that is clicked or called comes to the front, with what it owns. The main form stays behind them,

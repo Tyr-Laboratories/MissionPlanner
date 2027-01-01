@@ -272,7 +272,11 @@ namespace MissionPlanner.Controls.BackstageView
                 }
             }
 
+            // A button keeps its window until it is disposed. Not here, since the click on one can lead here.
+            var old = pnlMenu.Controls.OfType<Control>().ToArray();
             pnlMenu.Controls.Clear();
+            if (IsHandleCreated)
+                BeginInvoke((Action) (() => Array.ForEach(old, button => button.Dispose())));
 
             // reset back to 0
             ButtonTopPos = 0;
