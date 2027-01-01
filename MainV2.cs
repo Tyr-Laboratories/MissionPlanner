@@ -1701,6 +1701,7 @@ namespace MissionPlanner
                     {
                         try
                         {
+#if !LIBDESKTOP
                             string[] fields1 = comPort.MAV.VersionString.Split(' ');
 
                             var softwares = APFirmware.GetReleaseNewest(APFirmware.RELEASE_TYPES.OFFICIAL);
