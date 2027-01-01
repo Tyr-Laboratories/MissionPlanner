@@ -20,10 +20,10 @@ namespace MissionPlannerLinux.Tests
 
         // It can have a clock that the test sets, by what it writes into the file of that name.
         public Running(string state, string folder = null, string connections = "[]", string clock = null,
-            string settings = "")
+            string settings = "", string arguments = "")
         {
             home = App.NewHome(connections, settings);
-            var start = new ProcessStartInfo(Path.Combine(folder ?? Folder, "MissionPlanner"))
+            var start = new ProcessStartInfo(Path.Combine(folder ?? Folder, "MissionPlanner"), arguments)
                 { RedirectStandardOutput = true, RedirectStandardError = true };
             start.Environment["XDG_DATA_HOME"] = home;
             start.Environment["STATE"] = state;

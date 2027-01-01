@@ -147,6 +147,9 @@ internal class StartupHook
                 break;
             case "pages":
             case "ground":
+                // but for the box that says that it connects
+                Console.WriteLine("open at the start: " + string.Join(", ", Planner.Forms().Where(form => !(form is ProgressReporterDialogue))
+                    .Select(form => form.GetType().Name)));
                 foreach (var name in new[] { "FlightPlanner", "HWConfig", "SWConfig", "Simulation", "Help", "FlightData" })
                 {
                     Do(() => MainV2.View.ShowScreen(name));

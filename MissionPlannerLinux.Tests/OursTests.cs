@@ -38,7 +38,9 @@ namespace MissionPlannerLinux.Tests
         {
             var program = new Running("ground", connections: Connections,
                 // as the Mission Planner before this one can have saved them
-                settings: "<beta_updates>True</beta_updates><update_check>1/1/2026</update_check><joystick_name>Gamepad</joystick_name><joy_elevons>True</joy_elevons>");
+                settings: "<beta_updates>True</beta_updates><update_check>1/1/2026</update_check><joystick_name>Gamepad</joystick_name><joy_elevons>True</joy_elevons>",
+                // without a joystick there, a box says so
+                arguments: "/type plane /joy Gamepad");
             try
             {
                 var heard = new HashSet<string>();
