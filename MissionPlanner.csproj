@@ -94,6 +94,12 @@
     <Compile Remove="packages\**" />
     <EmbeddedResource Remove="packages\**" />
     <None Remove="packages\**" />
+    <Compile Remove="MissionPlannerLinux\**" />
+    <EmbeddedResource Remove="MissionPlannerLinux\**" />
+    <None Remove="MissionPlannerLinux\**" />
+    <Compile Remove="MissionPlannerLinux.Tests\**" />
+    <EmbeddedResource Remove="MissionPlannerLinux.Tests\**" />
+    <None Remove="MissionPlannerLinux.Tests\**" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="BitMiracle.LibTiff.NetStandard">

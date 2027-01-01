@@ -19,6 +19,8 @@
     <DefineConstants>DEBUG;TRACE;LIB</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>MissionPlannerLib</AssemblyName>
+    <!-- LibDesktop is for what only a desktop has. Give it on the command line. -->
+    <DefineConstants Condition="'$(LibDesktop)' == 'true'">$(DefineConstants);LIBDESKTOP</DefineConstants>
   </PropertyGroup>
 
  <ItemGroup>
@@ -335,6 +337,12 @@
         <Compile Remove="ExtLibs\mono\**" />
     <EmbeddedResource Remove="ExtLibs\mono\**" />
     <None Remove="ExtLibs\mono\**" />
+    <Compile Remove="MissionPlannerLinux\**" />
+    <EmbeddedResource Remove="MissionPlannerLinux\**" />
+    <None Remove="MissionPlannerLinux\**" />
+    <Compile Remove="MissionPlannerLinux.Tests\**" />
+    <EmbeddedResource Remove="MissionPlannerLinux.Tests\**" />
+    <None Remove="MissionPlannerLinux.Tests\**" />
 
   </ItemGroup>
 
@@ -405,69 +413,77 @@
 
    <Compile Include="ExtLibs\Comms\System.IO.Ports\WinSerialStream.cs" />
 
-   <Compile Include="plugins\example-watchbutton.cs" />
+ </ItemGroup>
 
-   <Compile Include="plugins\example.cs" />
+ <ItemGroup Condition="'$(LibDesktop)' != 'true'">
 
-   <Compile Include="plugins\example10-canlogfile.cs" />
+   <Compile Include="Plugins\example-watchbutton.cs" />
 
-   <Compile Include="plugins\example11-trace.cs" />
+   <Compile Include="Plugins\example.cs" />
 
-   <Compile Include="plugins\example12-forwarding.cs" />
+   <Compile Include="Plugins\example10-canlogfile.cs" />
 
-   <Compile Include="plugins\example13-herelink2.cs" />
+   <Compile Include="Plugins\example11-trace.cs" />
 
-   <Compile Include="plugins\example14-mass.cs" />
+   <Compile Include="Plugins\example12-forwarding.cs" />
 
-   <Compile Include="plugins\example15-leds.cs" />
+   <Compile Include="Plugins\example13-herelink2.cs" />
 
-   <Compile Include="plugins\example16-donate.cs" />
+   <Compile Include="Plugins\example14-mass.cs" />
 
-   <Compile Include="plugins\example17-menuremove.cs" />
+   <Compile Include="Plugins\example15-leds.cs" />
 
-   <Compile Include="plugins\example18-externalapi.cs" />
+   <Compile Include="Plugins\example16-donate.cs" />
 
-   <Compile Include="plugins\example19-multiforward.cs" />
+   <Compile Include="Plugins\example17-menuremove.cs" />
 
-   <Compile Include="plugins\example2-menu.cs" />
+   <Compile Include="Plugins\example18-externalapi.cs" />
 
-   <Compile Include="plugins\example2.cs" />
+   <Compile Include="Plugins\example19-multiforward.cs" />
 
-   <Compile Include="plugins\example20-multiplepositions.cs" />
+   <Compile Include="Plugins\example2-menu.cs" />
 
-   <Compile Include="plugins\example21-persistentsimple.cs" />
+   <Compile Include="Plugins\example2.cs" />
 
-   <Compile Include="plugins\example22-fontsize.cs" />
+   <Compile Include="Plugins\example20-multiplepositions.cs" />
 
-   <Compile Include="plugins\example3-fencedist.cs" />
+   <Compile Include="Plugins\example21-persistentsimple.cs" />
 
-   <Compile Include="plugins\example3.cs" />
+   <Compile Include="Plugins\example22-fontsize.cs" />
 
-   <Compile Include="plugins\example4-herelink.cs" />
+   <Compile Include="Plugins\example3-fencedist.cs" />
 
-   <Compile Include="plugins\example4.cs" />
+   <Compile Include="Plugins\example3.cs" />
 
-   <Compile Include="plugins\example5-latencytracker.cs" />
+   <Compile Include="Plugins\example4-herelink.cs" />
 
-   <Compile Include="plugins\example5.cs" />
+   <Compile Include="Plugins\example4.cs" />
 
-   <Compile Include="plugins\example6-mapicondesc.cs" />
+   <Compile Include="Plugins\example5-latencytracker.cs" />
 
-   <Compile Include="plugins\example6.cs" />
+   <Compile Include="Plugins\example5.cs" />
 
-   <Compile Include="plugins\example7-canrtcm.cs" />
+   <Compile Include="Plugins\example6-mapicondesc.cs" />
 
-   <Compile Include="plugins\example7.cs" />
+   <Compile Include="Plugins\example6.cs" />
 
-   <Compile Include="plugins\example8-modechange.cs" />
+   <Compile Include="Plugins\example7-canrtcm.cs" />
 
-   <Compile Include="plugins\example8.cs" />
+   <Compile Include="Plugins\example7.cs" />
 
-   <Compile Include="plugins\example9-hudonoff.cs" />
+   <Compile Include="Plugins\example8-modechange.cs" />
 
-   <Compile Include="plugins\generator.cs" />
+   <Compile Include="Plugins\example8.cs" />
 
-   <Compile Include="plugins\InitialParamsCalculator.cs" />
+   <Compile Include="Plugins\example9-hudonoff.cs" />
+
+   <Compile Include="Plugins\generator.cs" />
+
+   <Compile Include="Plugins\InitialParamsCalculator.cs" />
+
+ </ItemGroup>
+
+ <ItemGroup>
 
    <Compile Include="Properties\AssemblyInfo.cs" />
 
