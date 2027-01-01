@@ -4,17 +4,14 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Advanced;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.PixelFormats;
 using ZedGraph;
-using Image = System.Drawing.Image;
 
 namespace MissionPlanner.Controls
 {
@@ -149,31 +146,21 @@ namespace MissionPlanner.Controls
         }
     }
 
-    public static class ImageSharpExtensions
+    public static class SpectrogramExtensions
     {
-        public static System.Drawing.Bitmap ToBitmap<TPixel>(this SixLabors.ImageSharp.Image<TPixel> image) where TPixel : unmanaged, IPixel<TPixel>
+        public static Bitmap ToBitmap(this int[,] colours)
         {
-            using (var memoryStream = new MemoryStream())
+            var bitmap = new Bitmap(colours.GetLength(1), colours.GetLength(0), PixelFormat.Format32bppArgb);
+            var data = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height), ImageLockMode.WriteOnly, bitmap.PixelFormat);
+            var row = new int[bitmap.Width];
+            for (var y = 0; y < bitmap.Height; y++)
             {
-                var imageEncoder = image.GetConfiguration().ImageFormatsManager.FindEncoder(PngFormat.Instance);
-                image.Save(memoryStream, imageEncoder);
-
-                memoryStream.Seek(0, SeekOrigin.Begin);
-
-                return new System.Drawing.Bitmap(memoryStream);
+                Buffer.BlockCopy(colours, y * row.Length * sizeof(int), row, 0, row.Length * sizeof(int));
+                Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);
             }
-        }
 
-        public static Image<TPixel> ToImageSharpImage<TPixel>(this System.Drawing.Bitmap bitmap) where TPixel : unmanaged, IPixel<TPixel>
-        {
-            using (var memoryStream = new MemoryStream())
-            {
-                bitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
-
-                memoryStream.Seek(0, SeekOrigin.Begin);
-
-                return Image<TPixel>.Load<TPixel>(memoryStream);
-            }
+            bitmap.UnlockBits(data);
+            return bitmap;
         }
     }
 }

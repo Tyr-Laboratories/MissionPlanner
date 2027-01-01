@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Resources.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MissionPlanner.Controls;
 using MissionPlanner.Utilities;
 using Org.BouncyCastle.Crypto.Parameters;
 
@@ -77,6 +78,26 @@ namespace MissionPlannerLinux.Tests
             var key = SignedFW.GenerateKey(Convert.FromHexString("9D61B19DEFFD5A60BA844AF492EC2CC44449C5697B326919703BAC031CAE7F60"));
             Assert.AreEqual("D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
                 Convert.ToHexString(((Ed25519PublicKeyParameters) key.Public).GetEncoded()));
+        }
+
+        // A tone of 50 Hz on the X axis, and nothing on the others.
+        [TestMethod]
+        public void ASpectrogramShowsATone()
+        {
+            var file = Path.GetTempFileName();
+            File.WriteAllLines(file, new[] { "FMT, 128, 89, FMT, BBnNZ, Type,Length,Name,Format,Columns", "FMT, 193, 31, ACC1, QQfff, TimeUS,SampleUS,AccX,AccY,AccZ" }
+                .Concat(Enumerable.Range(0, 4096).Select(i => FormattableString.Invariant($"ACC1, {i * 1000}, {i * 1000}, {Math.Sin(2 * Math.PI * 50 * i / 1000):0.0000}, 0, 0"))));
+            using (var log = new DFLogBuffer(file))
+            {
+                // 1000 Hz in 1024 steps, of which the lower half is shown, the lowest at the bottom
+                var picture = Spectrogram.GenerateImage(log, out _, out _, "ACC1", "AccX").ToBitmap();
+                Assert.AreEqual((16, 512), (picture.Width, picture.Height));
+                foreach (var x in new[] { 0, 12 })
+                {
+                    Assert.AreEqual(System.Drawing.Color.FromArgb(191, 64, 64), picture.GetPixel(x, 511 - 51), "the tone");
+                    Assert.AreEqual(System.Drawing.Color.FromArgb(128, 128, 128), picture.GetPixel(x, 100), "beside it");
+                }
+            }
         }
     }
 }
