@@ -37,8 +37,12 @@ namespace MissionPlannerLinux.Tests
         {
             // the class is what a desktop finds its icon by
             var window = App.Run("xdotool", "search --all --pid " + running[state].Id + " --class \"^MissionPlanner$\"").Split('\n').First();
-            for (var i = 0; i < times; i++, Thread.Sleep(100))
+            for (var i = 0; i < times; i++)
+            {
+                if (i > 0)
+                    Thread.Sleep(100);
                 Desktop.AskToClose(long.Parse(window));
+            }
         }
 
         [TestMethod]
