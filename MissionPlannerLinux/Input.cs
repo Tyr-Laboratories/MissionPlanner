@@ -127,12 +127,15 @@ namespace MissionPlannerLinux
                 : system ? Msg.WM_SYSKEYUP : Msg.WM_KEYUP, (int) key);
         }
 
-        // Letters go by what is printed on them, and the rest by its place, as on Windows.
+        // Letters go by what is printed on them, and the rest by its place, as on Windows. So do letters that are
+        // not Latin, or a Russian keyboard would have no Ctrl+C.
         static Keys Name(in Sdl.Event e)
         {
             if (e.Key >= 'a' && e.Key <= 'z')
                 return Keys.A + (e.Key - 'a');
             var code = e.ScanCode;
+            if (code >= 4 && code <= 29 && e.Key > 0xff)
+                return Keys.A + (code - 4);
             if (code >= 30 && code <= 38)
                 return Keys.D1 + (code - 30);
             if (code >= 58 && code <= 69)

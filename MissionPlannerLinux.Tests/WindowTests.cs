@@ -406,6 +406,21 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // On a keyboard with other letters the keys go by their place, as on Windows.
+        [TestMethod]
+        public void ShortcutsWorkOnARussianKeyboard()
+        {
+            WithBoxes((first, second) =>
+            {
+                App.X("mousemove " + App.Middle(first) + " click 1 type --delay 20 heading");
+                Reads("heading", first);
+                App.Run("setxkbmap", "ru");
+                // the keys that have A, C and V elsewhere
+                App.X("key --delay 60 ctrl+38 ctrl+54 Tab ctrl+55");
+                Reads("heading", second);
+            });
+        }
+
         // The menu is made anew with each page that is chosen.
         [TestMethod]
         public void TheMenuOfPagesLeavesNoWindows()
