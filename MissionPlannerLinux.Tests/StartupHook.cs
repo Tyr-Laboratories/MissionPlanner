@@ -98,6 +98,18 @@ internal class StartupHook
                 while (Dialog() == null)
                     Thread.Sleep(50);
                 break;
+            case "done":
+                // the work of a box ends a second after this is ready, and the program is told to end just then
+                var report = new ProgressReporterDialogue();
+                report.DoWork += sender => Thread.Sleep(1000);
+                var cancel = report.Controls.Find("btnCancel", true).First();
+                cancel.VisibleChanged += (sender, e) =>
+                {
+                    if (!cancel.Visible)
+                        System.Diagnostics.Process.Start("kill", "-TERM " + Environment.ProcessId);
+                };
+                MainV2.instance.BeginInvoke((Action) (() => report.RunBackgroundOperationAsync()));
+                break;
             case "page":
                 Do(() =>
                 {

@@ -22,7 +22,7 @@ namespace MissionPlannerLinux.Tests
         public static void StartAll(TestContext context)
         {
             before = Files();
-            foreach (var state in new[] { "window", "twice", "clicked", "plain", "start", "failed", "box", "page", "pages" })
+            foreach (var state in new[] { "window", "twice", "clicked", "plain", "start", "failed", "box", "done", "page", "pages" })
                 running[state] = new Running(state);
         }
 
@@ -73,6 +73,10 @@ namespace MissionPlannerLinux.Tests
 
         [TestMethod]
         public void TerminatedWithAQuestionOpen() => StringAssert.Contains(Terminated("box"), "answer None");
+
+        // as at the end of a connection. This one tells itself.
+        [TestMethod]
+        public void TerminatedAsABoxIsDone() => running["done"].Ends(60);
 
         [TestMethod]
         public void TerminatedWhenAPageAsksAsItCloses() => StringAssert.Contains(Terminated("page"), "answer None");

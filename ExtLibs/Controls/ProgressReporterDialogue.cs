@@ -120,7 +120,7 @@ namespace MissionPlanner.Controls
                 {
                     // must be actioned inside the catch, as this thread was just aborted
                     Running = false;
-                    this.BeginInvoke((MethodInvoker)this.Close);
+                    CloseFromWorker();
                     return;
                 }
                 else
@@ -156,7 +156,7 @@ namespace MissionPlanner.Controls
             {
                 //ShowDoneCancelled();
                 Running = false;
-                this.BeginInvoke((MethodInvoker)this.Close);
+                CloseFromWorker();
                 return;
             }
 
@@ -200,7 +200,9 @@ namespace MissionPlanner.Controls
             if (!this.IsHandleCreated)
                 return;
 
-            this.Invoke((MethodInvoker)delegate
+            try
+            {
+                this.Invoke((MethodInvoker)delegate
                 {
                     this.progressBar1.Style = ProgressBarStyle.Continuous;
                     this.progressBar1.Value = 100;
@@ -208,10 +210,22 @@ namespace MissionPlanner.Controls
                     this.btnClose.Visible = false;
                     this.ControlBox = true;
                 });
+            }
+            catch (InvalidOperationException) { return; } // closed meanwhile
 
             Thread.Sleep(100);         
 
-            this.BeginInvoke((MethodInvoker)this.Close);
+            CloseFromWorker();
+        }
+
+        // The program can end at any time, and closes this first. A fault on the worker's thread would end it at once.
+        private void CloseFromWorker()
+        {
+            try
+            {
+                this.BeginInvoke((MethodInvoker)this.Close);
+            }
+            catch (InvalidOperationException) { } // closed meanwhile
         }
 
         // Called as a possible last operation of the bg thread

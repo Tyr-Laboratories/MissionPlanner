@@ -100,7 +100,12 @@ namespace MissionPlannerLinux.Tests
         {
             Ready();
             signal();
-            Assert.IsTrue(process.WaitForExit(10000), "it goes on");
+            return Ends(10);
+        }
+
+        public string Ends(int seconds)
+        {
+            Assert.IsTrue(process.WaitForExit(seconds * 1000), "it goes on");
             process.WaitForExit();
             Assert.AreEqual(0, process.ExitCode);
             StringAssert.Contains(Settings, "<EndTests>", "the settings");
