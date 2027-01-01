@@ -436,7 +436,8 @@ namespace GMap.NET.Internals
                delta = now - lastInvalidation;
             }
 
-            if(delta > span)
+            // or the clock was set back
+            if(delta > span || delta < TimeSpan.Zero)
             {
                lock(invalidationLock)
                {

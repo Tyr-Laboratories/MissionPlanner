@@ -375,6 +375,24 @@ namespace MissionPlannerLinux.Tests
             App.Settle();
         }
 
+        // It is painted at most nine times a second. With the clock set back by an hour, the last time is ahead.
+        [TestMethod]
+        public void TheMapIsPaintedWhenTheClockIsSetBack()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            var map = FlightPlanner.instance.MainMap;
+            var paints = 0;
+            map.Paint += (sender, e) => paints++;
+            App.Do(() =>
+            {
+                map.Core.lastInvalidation = DateTime.Now.AddHours(1);
+                map.Invalidate();
+            });
+            App.Settle();
+            Assert.AreNotEqual(0, paints);
+        }
+
         [TestMethod]
         public void TheMapGoesWithTheMouse()
         {
