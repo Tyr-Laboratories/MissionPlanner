@@ -695,12 +695,11 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 #if LIBDESKTOP
             if (pen.Width <= 1)
             {
-                // on Windows a thin line lies on whole pixels, its first and its last too, and Skia's between them
-                var paint = pen.ToSKPaint();
-                paint.StrokeWidth = 1;
-                paint.StrokeCap = pen.DashStyle == DashStyle.Solid ? SKStrokeCap.Square : SKStrokeCap.Butt;
-                _image.DrawLine(x1 + 0.5f, y1 + 0.5f, x2 + 0.5f, y2 + 0.5f, paint);
-                paint.StrokeCap = SKStrokeCap.Butt;
+                // on Windows a thin line lies on whole pixels, and Skia's between them. This one goes through the
+                // middle of each, from the near edge of the first to the far edge of the last, so that a dot is one too
+                var length = (float) Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+                var (x, y) = ((x2 - x1) / length / 2, (y2 - y1) / length / 2);
+                _image.DrawLine(x1 + 0.5f - x, y1 + 0.5f - y, x2 + 0.5f + x, y2 + 0.5f + y, pen.ToSKPaint());
                 return;
             }
 #endif
@@ -810,17 +809,25 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
         {
             var path = ScratchPath();
             AddPolygon(path, points);
-            if (path.Bounds.Width == 0 || path.Bounds.Height == 0)
-                return;
-            _image.DrawPath(path, pen.ToSKPaint());
+            DrawPolygon(pen, path);
         }
 
         public void DrawPolygon(Pen pen, PointF[] points)
         {
             var path = ScratchPath();
             AddPolygon(path, points);
+            DrawPolygon(pen, path);
+        }
+
+        private void DrawPolygon(Pen pen, SKPath path)
+        {
             if (path.Bounds.Width == 0 || path.Bounds.Height == 0)
                 return;
+#if LIBDESKTOP
+            // as DrawLine
+            if (pen.Width <= 1)
+                path.Offset(0.5f, 0.5f);
+#endif
             _image.DrawPath(path, pen.ToSKPaint());
         }
 
@@ -834,10 +841,11 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 #if LIBDESKTOP
             if (pen.Width <= 1)
             {
-                // as DrawLine
-                var paint = pen.ToSKPaint();
-                paint.StrokeWidth = 1;
-                _image.DrawRect(new SKRect(x + 0.5f, y + 0.5f, x + width + 0.5f, y + height + 0.5f), paint);
+                // as DrawLine, and with dots each side is a line, since they would be cut in half at the first corner
+                if (pen.DashStyle == DashStyle.Solid)
+                    _image.DrawRect(new SKRect(x + 0.5f, y + 0.5f, x + width + 0.5f, y + height + 0.5f), pen.ToSKPaint());
+                else
+                    DrawLines(pen, new[] { new PointF(x, y), new PointF(x + width, y), new PointF(x + width, y + height), new PointF(x, y + height), new PointF(x, y) });
                 return;
             }
 #endif

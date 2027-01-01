@@ -54,8 +54,6 @@ namespace MissionPlannerLinux.Tests
                 graphics.DrawLine(Pen(Color.Lime), 1, 2, 1, 11);
                 graphics.DrawRectangle(Pen(Color.Red), 4, 4, 5, 5);
                 graphics.DrawRectangle(Pen(Color.Lime), 5, 5, 3, 3);
-                string Row(int y) => string.Concat(Enumerable.Range(0, 12).Select(x => picture.GetPixel(x, y))
-                    .Select(c => c.ToArgb() == Color.Red.ToArgb() ? 'r' : c.ToArgb() == Color.Lime.ToArgb() ? 'g' : c.ToArgb() == Color.Black.ToArgb() ? '.' : '?'));
                 Assert.AreEqual(@"rrrrrrrrrrrr
 gggggggggggg
 rg..........
@@ -67,9 +65,51 @@ rg..rg..gr..
 rg..rggggr..
 rg..rrrrrr..
 rg..........
-rg..........".Replace("\r", ""), string.Join("\n", Enumerable.Range(0, 12).Select(Row)));
+rg..........".Replace("\r", ""), Pixels(picture));
             }
         }
+
+        // As the lines of a tree and the frame of what has the focus.
+        [TestMethod]
+        public void EachDotOfALineIsAPixel()
+        {
+            using (var picture = new Bitmap(12, 7))
+            using (var graphics = Graphics.FromImage(picture))
+            using (var pen = new Pen(Color.Red) { DashStyle = DashStyle.Dot })
+            {
+                graphics.Clear(Color.Black);
+                graphics.DrawLine(pen, 0, 0, 11, 0);
+                graphics.DrawLine(pen, 0, 2, 0, 6);
+                graphics.DrawRectangle(pen, 2, 2, 8, 4);
+                Assert.AreEqual(@"r.r.r.r.r.r.
+............
+r.r.r.r.r.r.
+............
+r.r.......r.
+............
+r.r.r.r.r.r.".Replace("\r", ""), Pixels(picture));
+            }
+        }
+
+        // As on the buttons of a field for a number.
+        [TestMethod]
+        public void ASmallArrowIsATriangle()
+        {
+            using (var picture = new Bitmap(5, 4))
+            using (var graphics = Graphics.FromImage(picture))
+            {
+                graphics.Clear(Color.Black);
+                graphics.DrawPolygon(Pens.Red, new[] { new Point(1, 1), new Point(3, 1), new Point(2, 2) });
+                Assert.AreEqual(@".....
+.rrr.
+..r..
+.....".Replace("\r", ""), Pixels(picture));
+            }
+        }
+
+        static string Pixels(Bitmap picture) => string.Join("\n", Enumerable.Range(0, picture.Height).Select(y =>
+            string.Concat(Enumerable.Range(0, picture.Width).Select(x => picture.GetPixel(x, y).ToArgb())
+                .Select(c => c == Color.Red.ToArgb() ? 'r' : c == Color.Lime.ToArgb() ? 'g' : c == Color.Black.ToArgb() ? '.' : '?'))));
 
         // As a lamp is drawn: bright in its middle, darker to its edge, and nothing beyond it.
         [TestMethod]
