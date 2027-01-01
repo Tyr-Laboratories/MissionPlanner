@@ -269,9 +269,6 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void Dispose()
         {
-            // a canvas from FromCanvas lives on, and gets no clip or save of ours
-            if (_overridecanvas != null && _overridecanvas.Handle != IntPtr.Zero)
-                ResetClip();
             var target = _writeTarget;
             _writeTarget = null;
             target?.ReleaseWriter();
@@ -1216,6 +1213,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void IntersectClip(Rectangle rect)
         {
+            SaveForClip();
             _image.ClipRect(rect.ToSKRect());
         }
 
