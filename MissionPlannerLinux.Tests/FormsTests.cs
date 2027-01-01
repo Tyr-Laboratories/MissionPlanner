@@ -61,6 +61,28 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // Asks for its next paint in each paint.
+        sealed class Restless : Panel
+        {
+            protected override void OnPaint(PaintEventArgs e) => Invalidate();
+        }
+
+        [TestMethod]
+        public void TheQueueHoldsAWindowOnce()
+        {
+            var control = new Restless { BorderStyle = BorderStyle.FixedSingle };
+            var form = new Form();
+            form.Controls.Add(control);
+            using (var forms = FormsThread.Run(form))
+            {
+                // now its border waits for a paint too
+                forms.Ask(() => control.Width++);
+                Thread.Sleep(1000);
+                var waiting = Hwnd.ObjectFromHandle(forms.Ask(() => control.Handle)).Queue.Paint.Count;
+                Assert.IsTrue(waiting <= 2, waiting + " paints wait for two windows");
+            }
+        }
+
         // Each cell has a number, and is painted in the colour of that number.
         sealed class Cells : Control
         {
