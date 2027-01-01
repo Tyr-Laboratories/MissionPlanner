@@ -84,19 +84,45 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // What a class writes to the log while the action runs.
+        static string[] Log(Type type, Action action)
+        {
+            var lines = new log4net.Appender.MemoryAppender();
+            var logger = (log4net.Repository.Hierarchy.Logger) log4net.LogManager.GetLogger(type).Logger;
+            logger.Repository.Configured = true;
+            logger.AddAppender(lines);
+            try
+            {
+                action();
+            }
+            finally
+            {
+                logger.RemoveAppender(lines);
+            }
+
+            return lines.GetEvents().Select(e => e.RenderedMessage).ToArray();
+        }
+
         [TestMethod]
         public void AVideoThatCannotRunLeavesTheOthersPicture()
         {
             var ends = 0;
             var video = new GStreamer();
             video.OnNewImage += (sender, image) => ends += image == null ? 1 : 0;
-            video.Start("filesrc location=/nowhere ! appsink name=outsink");
-            // it waits 0.5 s, 1 s and then 2 s
-            Thread.Sleep(1800);
-            var time = Stopwatch.StartNew();
-            video.Stop();
+            Stopwatch time = null;
+            var lines = Log(typeof(GStreamer), () =>
+            {
+                video.Start("filesrc location=/nowhere ! appsink name=outsink");
+                // it waits 0.5 s, 1 s and then 2 s
+                Thread.Sleep(1800);
+                time = Stopwatch.StartNew();
+                video.Stop();
+                time.Stop();
+            });
             Assert.AreEqual(0, ends);
             Assert.IsTrue(time.ElapsedMilliseconds < 500, "Stop took " + time.Elapsed);
+            Assert.AreEqual(lines.Count(l => l.Contains("started again")), lines.Count(l => l.StartsWith("GStreamer parse")),
+                "a run after Stop");
         }
 
         [TestMethod]
@@ -170,11 +196,7 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void TheHudDrawsAWholeFrameWhenTheVideoEnds()
         {
-            var errors = new log4net.Appender.MemoryAppender();
-            var logger = (log4net.Repository.Hierarchy.Logger) log4net.LogManager.GetLogger(typeof(HUD)).Logger;
-            logger.Repository.Configured = true;
-            logger.AddAppender(errors);
-            try
+            var lines = Log(typeof(HUD), () =>
             {
                 var hud = new HUD { Size = new Size(320, 240), opengl = false };
                 var form = new System.Windows.Forms.Form();
@@ -196,13 +218,9 @@ namespace MissionPlannerLinux.Tests
                     Volatile.Write(ref end, true);
                     video.Join();
                 }
-            }
-            finally
-            {
-                logger.RemoveAppender(errors);
-            }
+            });
 
-            var wrong = errors.GetEvents().Select(e => e.RenderedMessage).Where(m => m.Contains("Exception")).ToList();
+            var wrong = lines.Where(l => l.Contains("Exception")).ToList();
             Assert.AreEqual(0, wrong.Count, wrong.FirstOrDefault());
         }
 
