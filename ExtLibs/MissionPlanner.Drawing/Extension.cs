@@ -101,6 +101,8 @@ namespace System.Drawing
                 Typeface = font.FontFamily.ToSKTypeface(),
                 TextSize = font.SizeInPoints * 1.33334f,
                 StrokeWidth = 2,
+                // a text is measured as it is drawn, and a solid brush draws smooth letters
+                IsAntialias = true,
             };
         }
 
