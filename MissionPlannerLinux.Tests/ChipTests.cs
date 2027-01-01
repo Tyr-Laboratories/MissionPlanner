@@ -187,6 +187,48 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
+        public void TheHudDrawsNoPictureOfItsOwn()
+        {
+            var hud = new HUD { Size = new Size(400, 300), opengl = false };
+            var form = Bare(400, 300, hud);
+            using (var forms = FormsThread.Run(form))
+            {
+                // its first frame goes through its own picture, which its video stream starts with
+                Picture(form, forms).Dispose();
+                forms.Ask(() =>
+                {
+                    using (var g = Graphics.FromImage(hud.objBitmap))
+                        g.Clear(Color.Transparent);
+                    Thread.Sleep(50);
+                    hud.Refresh();
+                    return 0;
+                });
+                using (var picture = Picture(form, forms))
+                {
+                    Save(picture, "hud.png");
+                    Assert.IsTrue(picture.Pixels.Distinct().Count() > 20, "the HUD is empty");
+                    Assert.AreEqual(0, hud.objBitmap.GetPixel(200, 20).A + hud.objBitmap.GetPixel(200, 280).A);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void TheQuickTabDrawsNoPictureOfItsOwn()
+        {
+            var view = new QuickView { desc = "Altitude", number = 123.4, numberColor = Color.Yellow, ForeColor = Color.White, Size = new Size(200, 100) };
+            var form = Bare(200, 100, view);
+            form.BackColor = Color.Black;
+            using (var forms = FormsThread.Run(form))
+            using (var picture = Picture(form, forms))
+            {
+                Save(picture, "quick.png");
+                Assert.IsNull(view.Bitmap);
+                Assert.IsTrue(picture.Pixels.Contains(SKColors.Yellow), "the number");
+                Assert.IsTrue(picture.Pixels.Contains(SKColors.White), "its name");
+            }
+        }
+
+        [TestMethod]
         public void HiddenControlsDoNotPileUp()
         {
             var hidden = new Control { Size = new Size(50, 50) };

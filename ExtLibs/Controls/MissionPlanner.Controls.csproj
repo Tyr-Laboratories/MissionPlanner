@@ -3,6 +3,8 @@
     <OutputType>Library</OutputType>
     <TargetFrameworks>net472;netstandard2.0</TargetFrameworks>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- The HUD and the quick view then draw straight into the window, and not into a bitmap first. -->
+    <DefineConstants Condition="'$(LibDesktop)' == 'true'">$(DefineConstants);LIB</DefineConstants>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
 		<GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
   </PropertyGroup>

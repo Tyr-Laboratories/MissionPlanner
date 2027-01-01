@@ -8,6 +8,9 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using SkiaSharp.Views.Desktop;
+#if !LIB
+using SvgNet.SvgGdi;
+#endif
 
 namespace MissionPlanner.Controls
 {
@@ -70,10 +73,20 @@ namespace MissionPlanner.Controls
             PaintSurface+= OnPaintSurface;
         }
 
+#if LIB
+        // The Skia WinForms driver shows a paint only once it has finished, so draw straight into it, as
+        // the HUD does, and not into a bitmap first.
+        protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics);
+#endif
+
         private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e2)
         {
-            var e = new SkiaGraphics(e2.Surface);
             e2.Surface.Canvas.Clear();
+            Draw(new SkiaGraphics(e2.Surface));
+        }
+
+        private void Draw(IGraphics e)
+        {
             int y = 0;
             {
                 Size extent = e.MeasureString(desc, this.Font).ToSize();
