@@ -2072,7 +2072,9 @@ namespace System.Drawing.Drawing2D
         {
             var paint = new SKPaint()
                 {Typeface = fontFontFamily.ToSKTypeface(), TextSize = fontsize};
-            var path = paint.GetTextPath(s, point.X, point.Y + fontsize);
+            // the point is the line's top, and its letters stand by the ascent below it. A typeface for Chinese has more
+            // room above its letters than the font that was asked for.
+            var path = paint.GetTextPath(s, point.X, point.Y + Math.Min(fontsize, -paint.FontMetrics.Ascent));
 
             path.Simplify();
             

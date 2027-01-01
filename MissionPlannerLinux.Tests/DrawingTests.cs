@@ -91,6 +91,17 @@ r.r.r.r.r.r.".Replace("\r", ""), Pixels(picture));
             }
         }
 
+        // The HUD draws its letters so. Liberation Sans has its baseline at 0.905 of its size, as Arial does.
+        [TestMethod]
+        public void APathsTextHangsFromItsPoint()
+        {
+            using (var path = new GraphicsPath())
+            {
+                path.AddString("H", new FontFamily("Arial"), 0, 100, new PointF(0, 20), StringFormat.GenericTypographic);
+                Assert.AreEqual(110.5, path.PathPoints.Max(p => p.Y), 1);
+            }
+        }
+
         // As on the buttons of a field for a number.
         [TestMethod]
         public void ASmallArrowIsATriangle()
