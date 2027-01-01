@@ -6,6 +6,7 @@ using GMap.NET;
 using MissionPlanner;
 using MissionPlanner.Controls;
 using MissionPlanner.Controls.BackstageView;
+using MissionPlanner.GCSViews.ConfigurationView;
 using MissionPlanner.Utilities;
 using MissionPlannerLinux;
 
@@ -23,6 +24,27 @@ internal class StartupHook
 
     static void Prepare(string state)
     {
+        if (state == "start")
+        {
+            // the main form shows its first page as it loads, and here a question comes up then
+            var asked = false;
+            MainSwitcher.ApplyTheme += page =>
+            {
+                if (asked)
+                    return;
+                asked = true;
+                Settings.Instance["EndTests"] = state;
+                Console.WriteLine("answer " + CustomMessageBox.Show("Go on?", "Start", CustomMessageBox.MessageBoxButtons.YesNo));
+                // some of what it loads handles messages meanwhile
+                for (var i = 0; i < 20; i++, Thread.Sleep(10))
+                    Application.DoEvents();
+            };
+            while (Dialog() == null)
+                Thread.Sleep(20);
+            Console.WriteLine("ready");
+            return;
+        }
+
         while (!(MainV2.instance is { Visible: true, IsHandleCreated: true } && MainV2.View?.current != null))
             Thread.Sleep(50);
         void Do(Action action)
@@ -38,6 +60,20 @@ internal class StartupHook
         Do(() => Settings.Instance["EndTests"] = state);
         switch (state)
         {
+            case "plain":
+                Do(() => MainV2.View.ShowScreen("SWConfig"));
+                Do(() =>
+                {
+                    var pages = Find(MainV2.View.current.Control);
+                    pages.ActivatePage(pages.Pages.OfType<BackstageViewPage>().First(page => page.Page is ConfigPlanner));
+                });
+                Do(() =>
+                {
+                    var box = (CheckBox) MainV2.instance.Controls.Find("CHK_hudshow", true).First();
+                    box.Checked = false;
+                    Console.WriteLine("hudshow " + box.Checked);
+                });
+                break;
             case "box":
                 // a question is open
                 MainV2.instance.BeginInvoke((Action) (() => Console.WriteLine("answer " +

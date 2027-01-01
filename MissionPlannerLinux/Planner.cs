@@ -63,11 +63,14 @@ namespace MissionPlannerLinux
                 Post(() => MainV2.instance.WindowState = FormWindowState.Maximized);
         }
 
+        // The main form closes its splash at the end of its loading. Before that it must not be closed itself.
+        static bool IsLoaded => MissionPlanner.Program.Splash is { IsDisposed: true };
+
         // As the button of its frame. It is of no use while a dialog is open, as on Windows.
         public static void Close() => Post(() =>
         {
-            if (!Forms().Any(form => form.Modal))
-                MainV2.instance?.Close();
+            if (IsLoaded && !Forms().Any(form => form.Modal))
+                MainV2.instance.Close();
         });
 
         // For a system that shuts down, with nobody there to answer: what is asked stays unanswered. A page can
@@ -76,10 +79,10 @@ namespace MissionPlannerLinux
         {
             if (Forms().LastOrDefault(form => form.Modal) is { } dialog)
                 dialog.Close();
-            else if (!closing)
+            else if (IsLoaded && !closing)
             {
-                closing = MainV2.instance != null;
-                MainV2.instance?.Close();
+                closing = true;
+                MainV2.instance.Close();
             }
         });
 

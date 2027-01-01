@@ -58,6 +58,8 @@ namespace MissionPlannerLinux.Tests
 
             public int Id => process.Id;
 
+            public string Settings => File.ReadAllText(Home + "/Mission Planner/config.xml");
+
             // Sends the signal, and gives all that the program said.
             public string EndsBy(Action signal)
             {
@@ -66,7 +68,7 @@ namespace MissionPlannerLinux.Tests
                 Assert.IsTrue(process.WaitForExit(10000), "it goes on");
                 process.WaitForExit();
                 Assert.AreEqual(0, process.ExitCode);
-                StringAssert.Contains(File.ReadAllText(Home + "/Mission Planner/config.xml"), "<EndTests>", "the settings");
+                StringAssert.Contains(Settings, "<EndTests>", "the settings");
                 return Said;
             }
 
@@ -84,7 +86,7 @@ namespace MissionPlannerLinux.Tests
         public static void StartAll(TestContext context)
         {
             before = Files();
-            foreach (var state in new[] { "window", "plain", "box", "page", "pages" })
+            foreach (var state in new[] { "window", "plain", "start", "box", "page", "pages" })
                 running[state] = new Running(state);
         }
 
@@ -107,7 +109,14 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
-        public void TerminatedIsClosed() => Terminated("plain");
+        public void TerminatedIsClosed()
+        {
+            StringAssert.Contains(Terminated("plain"), "hudshow False");
+            StringAssert.Contains(running["plain"].Settings, "<CHK_hudshow>False<", "changed on the page Planner");
+        }
+
+        [TestMethod]
+        public void TerminatedWhileItStarts() => StringAssert.Contains(Terminated("start"), "answer None");
 
         [TestMethod]
         public void TerminatedWithAQuestionOpen() => StringAssert.Contains(Terminated("box"), "answer None");
