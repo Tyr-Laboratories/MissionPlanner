@@ -394,6 +394,10 @@ namespace MissionPlannerLinux.Tests
 
                 Assert.AreEqual((2, 49, 6), forms.Ask(() => (list.SelectedIndex, (int) number.Value, slider.Value)), "with the focus");
                 Assert.AreEqual(0, forms.Ask(() => page.AutoScrollPosition.Y), "the page is scrolled too");
+                forms.Ask(() => number.Focus());
+                MoveMouse(forms, number, 92, 5);
+                Mouse(forms, Msg.WM_MOUSEWHEEL, number, 92, 5, -120 << 16);
+                Assert.AreEqual(48, forms.Ask(() => (int) number.Value), "over its arrows");
             }
         }
 
