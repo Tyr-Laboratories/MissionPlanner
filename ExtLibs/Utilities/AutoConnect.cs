@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ClipperLib;
@@ -284,7 +285,10 @@ namespace MissionPlanner.Utilities
                 {
                     try
                     {
-                        var client = new UdpClient(connectionInfo.Port, AddressFamily.InterNetwork);
+                        // where the pipeline will listen itself
+                        var address = Regex.Match(connectionInfo.ConfigString ?? "", @"\budpsrc\b[^!]*\baddress=([\d.]+)");
+                        var client = new UdpClient(new IPEndPoint(
+                            address.Success ? IPAddress.Parse(address.Groups[1].Value) : IPAddress.Any, connectionInfo.Port));
                         client.BeginReceive(clientdataVideo, client);
                     }
                     catch (Exception ex)
