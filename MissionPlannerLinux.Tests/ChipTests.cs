@@ -266,6 +266,35 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        [DataTestMethod]
+        [DataRow(BorderStyle.None)]
+        [DataRow(BorderStyle.Fixed3D)]
+        public void WhatGrowsWhileItIsHiddenIsPainted(BorderStyle border)
+        {
+            var tabs = new TabControl { Dock = DockStyle.Fill, TabPages = { new TabPage("one"), new TabPage("two") } };
+            tabs.TabPages[1].Controls.Add(new TreeView { Dock = DockStyle.Fill, BackColor = Color.Blue, BorderStyle = border });
+            var form = Bare(300, 200, tabs);
+            using (var forms = FormsThread.Run(form))
+            {
+                void Show(int tab)
+                {
+                    forms.Ask(() => tabs.SelectedIndex = tab);
+                    Picture(form, forms).Dispose();
+                }
+
+                Show(1);
+                Show(0);
+                forms.Ask(() => form.ClientSize = new Size(400, 300));
+                Picture(form, forms).Dispose();
+                Show(1);
+                using (var picture = Picture(form, forms))
+                {
+                    Assert.AreEqual(SKColors.Blue, picture.GetPixel(100, 100), "the old part");
+                    Assert.AreEqual(SKColors.Blue, picture.GetPixel(350, 250), "the new part");
+                }
+            }
+        }
+
         [TestMethod]
         public void ATreeShowsItsPicturesAndItsCorner()
         {
