@@ -1,0 +1,266 @@
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MissionPlanner;
+using MissionPlanner.GCSViews;
+using SkiaSharp;
+
+namespace MissionPlannerLinux.Tests
+{
+    [TestClass]
+    public class WindowTests
+    {
+        [TestInitialize]
+        public void Start()
+        {
+            App.Start();
+            App.Do(() => MainV2.View.ShowScreen("FlightData"));
+            App.Settle();
+        }
+
+        [TestMethod]
+        public void OpensMaximized()
+        {
+            var at = App.Run("xdotool", "getwindowgeometry " + App.Window);
+            StringAssert.Contains(at, "Geometry: 1920x1080");
+            using (var picture = App.Picture("window.png"))
+                Assert.IsTrue(picture.Pixels.Distinct().Count() > 500, "the page is empty");
+            var page = App.Ask(() => FlightData.instance.RectangleToScreen(FlightData.instance.ClientRectangle));
+            Assert.IsTrue(page.Left <= 0 && page.Right >= 1920 && page.Bottom >= 1080 && page.Right < 1930 && page.Bottom < 1090,
+                page.ToString());
+        }
+
+        // Opens a small form with two text boxes over the page.
+        static void WithBoxes(Action<TextBox, TextBox> test)
+        {
+            TextBox first = null, second = null;
+            Form form = null;
+            App.Do(() =>
+            {
+                form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(600, 400), ClientSize = new Size(300, 120) };
+                first = new TextBox { Bounds = new Rectangle(20, 20, 200, 20) };
+                second = new TextBox { Bounds = new Rectangle(20, 60, 200, 20) };
+                form.Controls.AddRange(new Control[] { first, second });
+                form.Show();
+            });
+            try
+            {
+                App.Settle();
+                test(first, second);
+            }
+            finally
+            {
+                App.Run("setxkbmap", "us");
+                App.Do(form.Close);
+            }
+        }
+
+        static void Reads(string text, Control control, string what = "")
+        {
+            string Text() => App.Ask(() => control.Text);
+            SpinWait.SpinUntil(() =>
+            {
+                Thread.Sleep(20);
+                return Text() == text;
+            }, 5000);
+            Assert.AreEqual(text, Text(), what);
+        }
+
+        [TestMethod]
+        public void TypesWhatIsPressed()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            var altitude = FlightPlanner.instance.TXT_DefaultAlt;
+            App.X("mousemove " + App.Middle(altitude) + " click --repeat 2 --delay 50 1 type 275");
+            Reads("275", altitude);
+            App.Settle();
+            App.Picture("typed.png").Dispose();
+            WithBoxes((first, second) =>
+            {
+                App.X("mousemove " + App.Middle(first) + " click 1 type A@/");
+                Reads("A@/", first);
+                // a letter that the keyboard has not, xdotool gives to a key for a moment, which can be too short
+                App.Run("setxkbmap", "fr");
+                // and there @ is AltGr with 0
+                App.X("type é@");
+                Reads("A@/é@", first);
+            });
+        }
+
+        [TestMethod]
+        public void ShortcutsAndTheClipboard()
+        {
+            WithBoxes((first, second) =>
+            {
+                App.X("mousemove " + App.Middle(first) + " click 1 type --delay 20 heading");
+                App.X("key --delay 60 ctrl+a ctrl+c Tab ctrl+v");
+                Reads("heading", first);
+                Reads("heading", second);
+                Assert.AreEqual("heading", App.Run("xclip", "-selection clipboard -o"), "to another program");
+                App.Run("xclip", "-selection clipboard -i", "47.5 °N");
+                App.X("key --delay 60 ctrl+a ctrl+v");
+                Reads("47.5 °N", second, "from another program");
+                App.X("key --delay 60 shift+Left shift+Left Delete");
+                Reads("47.5 ", second, "with Shift");
+            });
+        }
+
+        // Mission Planner is busy while the mouse and the keys are used, so that all of it waits together.
+        static void WhileBusy(string input)
+        {
+            MainV2.instance.BeginInvoke((Action) (() => Thread.Sleep(1000)));
+            App.X(input);
+            App.Settle();
+        }
+
+        [TestMethod]
+        public void KeysGoWhereTheClickBeforeThemWent()
+        {
+            WithBoxes((first, second) =>
+            {
+                App.X("mousemove " + App.Middle(first) + " click 1 type 1");
+                Reads("1", first);
+                WhileBusy("mousemove " + App.Middle(second) + " click 1 type 42");
+                Reads("42", second);
+                Reads("1", first);
+            });
+        }
+
+        [TestMethod]
+        public void AClickThatOpensADialogIsTheLastForThePage()
+        {
+            WithBoxes((first, second) =>
+            {
+                var clicked = 0;
+                second.MouseDown += (s, e) => clicked++;
+                using (var dialog = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(1100, 400) })
+                {
+                    first.MouseDown += (s, e) => dialog.ShowDialog();
+                    WhileBusy("mousemove " + App.Middle(first) + " click 1 mousemove " + App.Middle(second) + " click 1");
+                    App.Wait(() => dialog.Visible);
+                    App.Settle();
+                    App.Do(dialog.Close);
+                    Assert.AreEqual(0, clicked);
+                }
+            });
+        }
+
+        [TestMethod]
+        public void HeldKeyRepeats()
+        {
+            WithBoxes((first, second) =>
+            {
+                App.X("mousemove " + App.Middle(first) + " click 1 type --delay 20 abcdef");
+                Reads("abcdef", first);
+                App.X("keydown BackSpace sleep 1.5 keyup BackSpace");
+                Reads("", first);
+            });
+        }
+
+        [TestMethod]
+        public void ASecondWindowHasAFrame()
+        {
+            Form form = null;
+            // how much of the page's blue and red texts is seen in the window
+            int Page(SKBitmap picture) => Enumerable.Range(0, 400 * 300).Select(i => picture.GetPixel(600 + i % 400, 400 + i / 400))
+                .Count(c => c.Blue - c.Red > 90 && c.Red - c.Green > 20 || c.Red - c.Blue > 90);
+            using (var picture = App.Picture("second.png"))
+                Assert.IsTrue(Page(picture) > 500, "the page has changed: " + Page(picture));
+            App.Do(() =>
+            {
+                form = new Form { Text = "Second window", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(600, 400, 400, 300) };
+                form.Show();
+            });
+            try
+            {
+                App.Settle();
+                using (var picture = App.Picture("second.png"))
+                    Assert.AreEqual(0, Page(picture), "the page is seen in the window");
+
+                App.X("mousemove 800 412 mousedown 1 mousemove 850 430 mousemove 900 462 mouseup 1");
+                App.Settle();
+                Assert.AreEqual(new Point(700, 450), App.Ask(() => form.Location), "moved by its title");
+                App.X("mousemove 1087 463 click 1");
+                App.Settle();
+                Assert.IsTrue(form.IsDisposed, "closed by its button");
+            }
+            finally
+            {
+                App.Do(form.Close);
+            }
+        }
+
+        [TestMethod]
+        public void WheelZoomsTheMap()
+        {
+            var map = FlightData.instance.gMapControl1;
+            var before = App.Ask(() => map.Zoom);
+            App.X("mousemove " + App.Middle(map) + " click 4");
+            App.Settle();
+            Assert.IsTrue(App.Ask(() => map.Zoom) > before, "up");
+            App.X("click 5");
+            App.Settle();
+            Assert.AreEqual(before, App.Ask(() => map.Zoom), "down");
+        }
+
+        [TestMethod]
+        public void SmallAndBack()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            using (var before = App.Picture("before.png"))
+            {
+                foreach (var size in new[] { "1 1", "300 200", "1920 1080" })
+                {
+                    App.X("windowsize " + App.Window + " " + size);
+                    App.Settle();
+                }
+
+                Thread.Sleep(500);
+                using (var after = App.Picture("small-and-back.png"))
+                    Assert.IsTrue(App.Difference(before, after) < 0.01, App.Difference(before, after) + " differs");
+            }
+        }
+
+        [TestMethod]
+        public void ABusyPageDoesNotStopTheWindow()
+        {
+            var hud = FlightData.myhud;
+            FlightData.hudGStreamer.Start("videotestsrc is-live=true ! video/x-raw,format=BGRA,width=960,height=540,framerate=30/1 ! appsink name=outsink sync=true");
+            try
+            {
+                App.Wait(() => hud.VideoPictures > 10, 20, "no video");
+                var ends = DateTime.MaxValue;
+                MainV2.instance.BeginInvoke((Action) (() =>
+                {
+                    Thread.Sleep(3000);
+                    ends = DateTime.Now;
+                }));
+                Thread.Sleep(300);
+                App.X("windowsize " + App.Window + " 1500 900");
+                Thread.Sleep(700);
+                using (var busy = App.Picture("busy.png"))
+                {
+                    Assert.AreEqual(DateTime.MaxValue, ends, "it was not busy any more");
+                    Assert.AreNotEqual(SKColors.Black, busy.GetPixel(1200, 700), "inside the window");
+                    Assert.AreEqual(SKColors.Black, busy.GetPixel(1700, 1000), "outside it");
+                }
+
+                App.Wait(() => ends != DateTime.MaxValue);
+                var pictures = hud.VideoPictures;
+                App.Wait(() => hud.VideoPictures > pictures + 2);
+                Assert.IsTrue(DateTime.Now - ends < TimeSpan.FromSeconds(0.5), (DateTime.Now - ends).ToString());
+            }
+            finally
+            {
+                FlightData.hudGStreamer.Stop();
+                App.X("windowsize " + App.Window + " 1920 1080");
+                App.Settle();
+            }
+        }
+    }
+}

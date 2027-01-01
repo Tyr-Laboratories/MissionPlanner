@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MissionPlanner</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Known holes in packages are told, and do not stop the build. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <OutputPath>..\bin\$(Configuration)\linux\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <!-- The packages bring their native files for every system. Only this one's are of use. -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <SatelliteResourceLanguages></SatelliteResourceLanguages>
+    <AppConfig>$(IntermediateOutputPath)app.config</AppConfig>
+  </PropertyGroup>
+  <Target Name="Settings" BeforeTargets="PrepareForBuild" Inputs="..\app.config;app.config.xslt" Outputs="$(AppConfig)">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <XslTransformation XmlInputPaths="..\app.config" XslInputPath="app.config.xslt" OutputPaths="$(AppConfig)" />
+  </Target>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MissionPlannerLinux.Tests" />
+    <ProjectReference Include="..\MissionPlannerLib.csproj" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <!-- See MissionPlannerLib.csproj. -->
+    <PackageReference Include="System.Drawing.Common" Version="4.7.0" ExcludeAssets="all" />
+  </ItemGroup>
+  <!-- What the Windows program has beside it, and the library does not bring. -->
+  <ItemGroup>
+    <None Include="..\ChangeLog.txt;..\SerialOptionRules.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\graphs\*.xml" LinkBase="graphs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\m3u\*" LinkBase="m3u" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\NoFly\*.kmz" LinkBase="NoFly" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Scripts\*.py" LinkBase="Scripts" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
