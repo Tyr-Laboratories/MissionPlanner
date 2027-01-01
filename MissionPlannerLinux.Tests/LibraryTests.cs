@@ -5,6 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Resources.Extensions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MissionPlanner.Utilities;
+using Org.BouncyCastle.Crypto.Parameters;
 
 namespace MissionPlannerLinux.Tests
 {
@@ -66,6 +68,15 @@ namespace MissionPlannerLinux.Tests
 
             Assert.IsTrue(count > 10000, count + " resources");
             Assert.AreEqual("", string.Join("\n", failed));
+        }
+
+        // The first key of RFC 8032. Setup's page Secure AP reads such a file.
+        [TestMethod]
+        public void AKeyForFirmwareComesFromItsSeed()
+        {
+            var key = SignedFW.GenerateKey(Convert.FromHexString("9D61B19DEFFD5A60BA844AF492EC2CC44449C5697B326919703BAC031CAE7F60"));
+            Assert.AreEqual("D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+                Convert.ToHexString(((Ed25519PublicKeyParameters) key.Public).GetEncoded()));
         }
     }
 }
