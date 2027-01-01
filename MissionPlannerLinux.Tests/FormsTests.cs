@@ -165,6 +165,8 @@ namespace MissionPlannerLinux.Tests
                 Assert.AreEqual(StdCursor.Default, XplatUIMine.Pointer, "a disabled button");
                 MoveMouse(forms, form, 200, 200);
                 Assert.AreEqual(StdCursor.SizeAll, After(() => form.Cursor = Cursors.SizeAll), "the form");
+                MoveMouse(forms, button);
+                Assert.AreEqual(StdCursor.SizeAll, XplatUIMine.Pointer, "the form's, over a disabled button");
             }
         }
 
@@ -244,10 +246,15 @@ namespace MissionPlannerLinux.Tests
             using (var forms = FormsThread.Run(form))
             {
                 forms.Ask(() => box.Focus());
-                Assert.IsTrue(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 2000));
-                // scrolled out of the panel
-                forms.Ask(() => box.Top = 150);
-                Assert.IsFalse(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 1500));
+                var caret = Rectangle.Empty;
+                Assert.IsTrue(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out caret), 2000));
+                caret = forms.Ask(() => box.RectangleToClient(caret));
+                // scrolled out of the panel, and just out of it
+                foreach (var top in new[] { 150, panel.Height - caret.Y })
+                {
+                    forms.Ask(() => box.Top = top);
+                    Assert.IsFalse(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 1100), "at " + top);
+                }
             }
         }
 
