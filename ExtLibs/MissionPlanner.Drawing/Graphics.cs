@@ -110,7 +110,22 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public Region Clip {
             get { return new Region(Rectangle.FromLTRB((int)_image.LocalClipBounds.Left,(int) _image.LocalClipBounds.Top, (int)_image.LocalClipBounds.Right,(int) _image.LocalClipBounds.Bottom)); }
-            set { _image.ClipRect(value.Bounds, (SKClipOperation) 5); }
+            set
+            {
+                ResetClip();
+                SaveForClip();
+                _image.ClipRect(value.Bounds);
+            }
+        }
+
+        // Skia can only make a clip smaller. So every clip is made above a save of the canvas, and
+        // restoring that save takes it back to the clip that the canvas had before.
+        private int _clipSave = int.MaxValue;
+
+        private void SaveForClip()
+        {
+            if (_image.SaveCount <= _clipSave)
+                _clipSave = _image.Save();
         }
         public RectangleF ClipBounds {
             get { return new RectangleF(_image.LocalClipBounds.Left,_image.LocalClipBounds.Top,_image.LocalClipBounds.Width,_image.LocalClipBounds.Height); }
@@ -254,6 +269,9 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void Dispose()
         {
+            // a canvas from FromCanvas lives on, and gets no clip or save of ours
+            if (_overridecanvas != null && _overridecanvas.Handle != IntPtr.Zero)
+                ResetClip();
             var target = _writeTarget;
             _writeTarget = null;
             target?.ReleaseWriter();
@@ -1332,9 +1350,11 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void ResetClip()
         {
-            _image.ClipRect(SKRect.Create(0, 0, 10000, 10000), (SKClipOperation) 5); // kReplace_Op
-            //_image.RestoreToCount(-1);
-            //_image.ClipRect(SKRect.Create(0, 0, 10000, 10000), SKClipOperation.Intersect, false);
+            if (_image.SaveCount <= _clipSave)
+                return;
+            var matrix = _image.TotalMatrix;
+            _image.RestoreToCount(_clipSave);
+            _image.SetMatrix(matrix);
         }
 
         public void ResetTransform()
@@ -1395,11 +1415,13 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
         public void SetClip(Rectangle rect)
         {
             ResetClip();
+            SaveForClip();
             _image.ClipRect(rect.ToSKRect());
         }
 
         public void SetClip(Rectangle rect, CombineMode combineMode)
         {
+            SaveForClip();
             _image.ClipRect(rect.ToSKRect(),
                 combineMode == CombineMode.Intersect ? SKClipOperation.Intersect : SKClipOperation.Difference);
         }
@@ -1407,11 +1429,13 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
         public void SetClip(RectangleF rect)
         {
             ResetClip();
+            SaveForClip();
             _image.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));
         }
 
         public void SetClip(RectangleF rect, CombineMode mode)
         {
+            SaveForClip();
             _image.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom), SKClipOperation.Intersect,
                 false);
         }
@@ -1440,6 +1464,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 skpath.AddPoly(subPoints.Select(a => new SKPoint(a.X, a.Y)).ToArray());
             }
 
+            SaveForClip();
             _image.ClipPath(skpath);
         }
 
