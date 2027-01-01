@@ -168,6 +168,9 @@ namespace MissionPlanner
 
             Thread = Thread.CurrentThread;
 
+#if LIBDESKTOP
+            Utilities.DarkColors.Apply();
+#endif
             System.Windows.Forms.Application.EnableVisualStyles();
             // the netstandard build of log4net (used on .NET) does not read the app config file by itself.
             // On Android Program.Main runs on a thread the Xamarin host starts, so there is no entry
