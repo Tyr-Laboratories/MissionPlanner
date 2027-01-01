@@ -1066,6 +1066,7 @@ namespace MissionPlanner.Controls
         bool directPaint;
 
         private DateTime starttime = DateTime.MinValue;
+        private Size paintedsize;
 
         private System.ComponentModel.ComponentResourceManager resources =
             new System.ComponentModel.ComponentResourceManager(typeof(HUD));
@@ -1084,11 +1085,16 @@ namespace MissionPlanner.Controls
             if (Disposing)
                 return;
 
+#if LIB
+            // what CreateGraphics gives there is shown nowhere
+            base.Refresh();
+#else
             //base.Refresh();
             using (Graphics gg = this.CreateGraphics())
             {
                 OnPaint(new PaintEventArgs(gg, this.ClientRectangle));
             }
+#endif
         }
 
         DateTime lastinvalidate = DateTime.MinValue;
@@ -1291,7 +1297,8 @@ namespace MissionPlanner.Controls
             if (!started)
                 return;
 
-            if ((DateTime.Now - starttime).TotalMilliseconds < 30 && (_bgimage == null))
+            // in a new size there is nothing yet of the last paint
+            if ((DateTime.Now - starttime).TotalMilliseconds < 30 && (_bgimage == null) && paintedsize == Size)
             {
                 //Console.WriteLine("ms "+(DateTime.Now - starttime).TotalMilliseconds);
                 //e.Graphics.DrawImageUnscaled(objBitmap, 0, 0);
@@ -1322,6 +1329,7 @@ namespace MissionPlanner.Controls
             }
 
             starttime = DateTime.Now;
+            paintedsize = Size;
 
             try
             {

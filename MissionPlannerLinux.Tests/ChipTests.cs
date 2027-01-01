@@ -218,6 +218,31 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // It leaves out a paint that comes too soon after the last one. In a new size it must not.
+        [TestMethod]
+        public void TheHudIsDrawnInItsNewSizeAtOnce()
+        {
+            var hud = new HUD { Size = new Size(200, 150), opengl = false };
+            var form = Bare(400, 300, hud);
+            using (var forms = FormsThread.Run(form))
+            {
+                Picture(form, forms).Dispose();
+                forms.Ask(() =>
+                {
+                    Thread.Sleep(50);
+                    hud.Refresh();
+                    hud.Size = new Size(400, 300);
+                    hud.Refresh();
+                    return 0;
+                });
+                using (var picture = Picture(form, forms))
+                {
+                    Save(picture, "hud-new-size.png");
+                    Assert.AreNotEqual(picture.GetPixel(380, 60), picture.GetPixel(380, 200), "sky and ground");
+                }
+            }
+        }
+
         [TestMethod]
         public void TheQuickTabDrawsNoPictureOfItsOwn()
         {
