@@ -1036,6 +1036,7 @@ namespace MissionPlanner.Controls
                     try
                     {
                         _bgimage = (Image) value;
+                        _bgimageIsNew = true;
                     }
                     catch
                     {
@@ -1049,6 +1050,10 @@ namespace MissionPlanner.Controls
         }
 
         private Image _bgimage;
+        private bool _bgimageIsNew;
+
+        /// <summary>How many pictures were drawn behind the HUD, each counted once.</summary>
+        public int VideoPictures { get; private set; }
 
         // move these global as they rarely change - reduce GC
         private Font font = new Font(HUDT.Font, 10);
@@ -2063,6 +2068,9 @@ namespace MissionPlanner.Controls
                             try
                             {
                                 graphicsObject.DrawImage(_bgimage, 0, 0, this.Width, this.Height);
+                                if (_bgimageIsNew)
+                                    VideoPictures++;
+                                _bgimageIsNew = false;
                             }
                             catch (Exception ex)
                             {
