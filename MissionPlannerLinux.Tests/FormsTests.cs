@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -523,6 +524,59 @@ namespace MissionPlannerLinux.Tests
             Assert.IsNull(thrown, thrown?.ToString());
             Assert.IsNotNull(shown, "no dialog");
             return shown;
+        }
+
+        // A file dialog makes small pictures of a folder's pictures on a thread of its own.
+        static OpenFileDialog Pictures(int count)
+        {
+            var folder = Path.Combine(App.NewHome(), "Pictures");
+            Directory.CreateDirectory(folder);
+            using (var bitmap = new SKBitmap(100, 100))
+            using (var data = bitmap.Encode(SKEncodedImageFormat.Png, 100))
+                for (var i = 0; i < count; i++)
+                    File.WriteAllBytes(Path.Combine(folder, i + ".png"), data.ToArray());
+            return new OpenFileDialog { InitialDirectory = folder };
+        }
+
+        [TestMethod]
+        public void AFileDialogClosesWhileItMakesItsPictures()
+        {
+            for (var i = 0; i < 10; i++)
+            {
+                var form = new Form();
+                using (var forms = FormsThread.Run(form))
+                    Show(Pictures(200), form, forms);
+            }
+        }
+
+        [TestMethod]
+        public void AFileDialogHasThePicturesOfItsLastFolder()
+        {
+            object Of(object owner, string property) => owner.GetType()
+                .GetProperty(property, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(owner);
+            int Made(IEnumerable<object> entries) => entries.Count(entry => Of(entry, "Image") != null);
+            var form = new Form();
+            using (var forms = FormsThread.Run(form))
+            {
+                var dialog = Pictures(50);
+                var folders = new[] { Pictures(30).InitialDirectory, dialog.InitialDirectory };
+                var files = Show(dialog, form, forms).Controls.OfType<ListView>().Single();
+                object[] Entries() => files.Items.Cast<object>().Select(item => Of(item, "FSEntry")).ToArray();
+                var change = files.GetType().GetMethod("ChangeDirectory", new[] { typeof(object), typeof(string) });
+                var left = new List<object>();
+                for (var i = 0; i < 40; i++)
+                {
+                    // some go on before the folder's list is there
+                    if (i % 3 > 0)
+                        SpinWait.SpinUntil(() => forms.Ask(() => files.Items.Count) > 0, 1000);
+                    left.AddRange(forms.Ask(Entries));
+                    forms.Ask(() => change.Invoke(files, new object[] { null, folders[i % 2] }));
+                }
+
+                Assert.IsTrue(SpinWait.SpinUntil(() => forms.Ask(() => Made(Entries())) == 50, 5000), forms.Ask(() => Made(Entries())) + " of 50 pictures");
+                Assert.IsTrue(left.Count > 500, left.Count + " files");
+                Assert.AreEqual(0, forms.Ask(() => Made(left)), "pictures of files that were left");
+            }
         }
 
         // A dialog that closes activates the one under it, which can be gone.
