@@ -227,6 +227,45 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // The keys come faster than the forms take them. Each letter has the keys that were held with it.
+        [TestMethod]
+        public void KeysAreHeldAsTheMessagesSay()
+        {
+            var seen = new List<Keys>();
+            var box = new TextBox();
+            box.KeyDown += (s, e) => seen.Add(e.KeyData);
+            var form = new Form();
+            form.Controls.Add(box);
+            using (var forms = FormsThread.Run(form))
+            {
+                forms.Ask(() =>
+                {
+                    box.Focus();
+                    void Key(Msg message, Keys key) =>
+                        XplatUI.driver.PostMessage(box.Handle, message, (IntPtr) (int) key, IntPtr.Zero);
+                    Key(Msg.WM_KEYDOWN, Keys.ControlKey);
+                    Key(Msg.WM_KEYDOWN, Keys.F);
+                    Key(Msg.WM_KEYUP, Keys.F);
+                    Key(Msg.WM_KEYUP, Keys.ControlKey);
+                    Key(Msg.WM_KEYDOWN, Keys.ShiftKey);
+                    Key(Msg.WM_KEYDOWN, Keys.Left);
+                    Key(Msg.WM_KEYUP, Keys.ShiftKey);
+                    Key(Msg.WM_KEYDOWN, Keys.G);
+                    return 0;
+                });
+                forms.Ask(() =>
+                {
+                    Application.DoEvents();
+                    return 0;
+                });
+                CollectionAssert.AreEqual(new[]
+                {
+                    Keys.Control | Keys.ControlKey, Keys.Control | Keys.F, Keys.Shift | Keys.ShiftKey,
+                    Keys.Shift | Keys.Left, Keys.G
+                }, seen, string.Join("; ", seen));
+            }
+        }
+
         [TestMethod]
         public void TheWheelIsForWhatIsUnderTheMouse()
         {
@@ -257,6 +296,62 @@ namespace MissionPlannerLinux.Tests
                     second.Close();
                     return 0;
                 });
+            }
+        }
+
+        [TestMethod]
+        public void TheHostCanListTheForms()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+            {
+                var end = false;
+                var listing = Task.Run(() =>
+                {
+                    while (!Volatile.Read(ref end))
+                        lock (((ICollection) Application.OpenForms).SyncRoot)
+                            Application.OpenForms.Cast<Form>().ToArray();
+                });
+                for (var i = 0; i < 300 && !listing.IsCompleted; i++)
+                    forms.Ask(() =>
+                    {
+                        var form = new Form();
+                        form.Show();
+                        form.Close();
+                        return 0;
+                    });
+                Volatile.Write(ref end, true);
+                listing.Wait();
+            }
+        }
+
+        [TestMethod]
+        public void TheHostIsWokenOnceForAFrame()
+        {
+            var woken = 0;
+            XplatUIMine.PaintAsked = () => Interlocked.Increment(ref woken);
+            try
+            {
+                var control = new Counter { Size = new Size(10, 10) };
+                var form = new Form();
+                form.Controls.Add(control);
+                using (var forms = FormsThread.Run(form))
+                {
+                    forms.Ask(() => 0);
+                    Thread.Sleep(100);
+                    XplatUIMine.PaintPending = false;
+                    woken = 0;
+                    forms.Ask(() =>
+                    {
+                        control.Refresh();
+                        control.Refresh();
+                        return 0;
+                    });
+                    Assert.AreEqual(1, woken);
+                }
+            }
+            finally
+            {
+                XplatUIMine.PaintAsked = null;
             }
         }
 
