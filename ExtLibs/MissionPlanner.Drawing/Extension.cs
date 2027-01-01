@@ -148,6 +148,11 @@ namespace System.Drawing
                     return lgb.GetPaint();
             }
 
+            if (brush is PathGradientBrush)
+            {
+                return ((PathGradientBrush) brush).GetPaint();
+            }
+
             return new SKPaint();
         }
     }

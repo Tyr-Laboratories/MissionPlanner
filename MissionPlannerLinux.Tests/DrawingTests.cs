@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SkiaSharp;
 using Graphics = System.Drawing.Graphics;
@@ -33,6 +34,28 @@ namespace MissionPlannerLinux.Tests
                     Assert.AreEqual(SKColors.Red, bitmap.GetPixel(4, 4));
                     Assert.AreEqual(SKColors.White, bitmap.GetPixel(7, 7));
                 }
+        }
+
+        // As a lamp is drawn: bright in its middle, darker to its edge, and nothing beyond it.
+        [TestMethod]
+        public void APathGradientGoesFromTheMiddleToTheEdge()
+        {
+            using (var picture = new Bitmap(120, 60))
+            using (var graphics = Graphics.FromImage(picture))
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(new Rectangle(0, 0, 100, 50));
+                using (var brush = new PathGradientBrush(path) { CenterColor = Color.Red, SurroundColors = new[] { Color.Blue } })
+                    graphics.FillRectangle(brush, 0, 0, 120, 60);
+                var middle = picture.GetPixel(50, 25);
+                var side = picture.GetPixel(75, 25);
+                var below = picture.GetPixel(50, 37);
+                var edge = picture.GetPixel(97, 25);
+                Assert.IsTrue(middle.R > 240 && middle.B < 15, middle.ToString());
+                Assert.IsTrue(Math.Abs(side.R - 127) < 15 && Math.Abs(below.R - 127) < 15, side + " " + below);
+                Assert.IsTrue(edge.B > 230 && edge.R < 25, edge.ToString());
+                Assert.AreEqual(0, picture.GetPixel(110, 55).A, "beyond the edge");
+            }
         }
     }
 }
