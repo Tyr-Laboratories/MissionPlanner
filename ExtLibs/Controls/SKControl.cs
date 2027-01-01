@@ -46,10 +46,19 @@ namespace SkiaSharp.Views.Desktop
 
 			base.OnPaint(e);
 
+			if (DrawStraight(e.Graphics))
+				return;
+
 			Draw();
 
 			e.Graphics.DrawImage(Bitmap, 0, 0);
 		}
+
+		/// <summary>
+		/// Draws into the window itself, and says so, for a control that needs no bitmap first. The Skia
+		/// WinForms driver shows a paint only once it has finished.
+		/// </summary>
+		protected virtual bool DrawStraight(Graphics graphics) => false;
 
 		public void Draw()
         {

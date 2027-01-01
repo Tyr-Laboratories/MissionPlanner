@@ -74,9 +74,11 @@ namespace MissionPlanner.Controls
         }
 
 #if LIB
-        // The Skia WinForms driver shows a paint only once it has finished, so draw straight into it, as
-        // the HUD does, and not into a bitmap first.
-        protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics);
+        protected override bool DrawStraight(Graphics graphics)
+        {
+            Draw(graphics);
+            return true;
+        }
 #endif
 
         private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e2)

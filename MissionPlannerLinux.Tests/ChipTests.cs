@@ -293,6 +293,21 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // The page for the fail-safe rewrites the text of two labels there, before they are drawn.
+        [TestMethod]
+        public void TheLabelAndTheQuickTabStillSayThatTheyPaint()
+        {
+            foreach (var control in new Control[] { new MyLabel(), new QuickView() })
+            {
+                var painted = 0;
+                control.Paint += (s, e) => Interlocked.Increment(ref painted);
+                var form = Bare(100, 100, control);
+                using (var forms = FormsThread.Run(form))
+                    Picture(form, forms).Dispose();
+                Assert.IsTrue(painted > 0, control.GetType().Name);
+            }
+        }
+
         // Lets other messages run in the middle of its paint, and so paints again in there.
         sealed class Nested : Control
         {

@@ -37,8 +37,11 @@ namespace MissionPlanner.Controls
         }
 
 #if LIB
-        // straight into the window, as the HUD does
-        protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics._image);
+        protected override bool DrawStraight(Graphics graphics)
+        {
+            Draw(graphics._image);
+            return true;
+        }
 #endif
 
         private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e) => Draw(e.Surface.Canvas);
