@@ -142,6 +142,32 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        [TestMethod]
+        public void AControlElsewhereDoesNotChangeThePointer()
+        {
+            var box = new TextBox();
+            var button = new Button { Top = 50 };
+            var form = new Form();
+            form.Controls.AddRange(new Control[] { box, button });
+            using (var forms = FormsThread.Run(form))
+            {
+                StdCursor After(Action action) => forms.Ask(() =>
+                {
+                    action();
+                    return XplatUIMine.Pointer;
+                });
+
+                MoveMouse(forms, box);
+                Assert.AreEqual(StdCursor.IBeam, After(() => button.Enabled = false));
+                Assert.AreEqual(StdCursor.IBeam, After(() => button.Cursor = Cursors.Hand));
+                Assert.AreEqual(StdCursor.Cross, After(() => box.Cursor = Cursors.Cross), "the one under the mouse");
+                MoveMouse(forms, button);
+                Assert.AreEqual(StdCursor.Default, XplatUIMine.Pointer, "a disabled button");
+                MoveMouse(forms, form, 200, 200);
+                Assert.AreEqual(StdCursor.SizeAll, After(() => form.Cursor = Cursors.SizeAll), "the form");
+            }
+        }
+
         // Sets the pointer in each move, as the HUD does over what can be clicked.
         sealed class Clickable : Control
         {
@@ -204,6 +230,24 @@ namespace MissionPlannerLinux.Tests
 
                 forms.Ask(() => other.Focus());
                 Assert.IsFalse(Seen(true), "without the focus");
+            }
+        }
+
+        [TestMethod]
+        public void TextCursorStaysInsideWhatIsSeen()
+        {
+            var box = new TextBox { Top = 30 };
+            var panel = new Panel { Size = new Size(200, 100) };
+            panel.Controls.Add(box);
+            var form = new Form();
+            form.Controls.Add(panel);
+            using (var forms = FormsThread.Run(form))
+            {
+                forms.Ask(() => box.Focus());
+                Assert.IsTrue(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 2000));
+                // scrolled out of the panel
+                forms.Ask(() => box.Top = 150);
+                Assert.IsFalse(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 1500));
             }
         }
 
