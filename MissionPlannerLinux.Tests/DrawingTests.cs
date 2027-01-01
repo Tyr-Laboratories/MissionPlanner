@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Drawing.Drawing2D;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SkiaSharp;
@@ -114,27 +115,44 @@ namespace MissionPlannerLinux.Tests
             Assert.IsTrue(one.Height < 15, one.ToString());
         }
 
+        // These letters hang at the top of their line, and the dots stand at its foot.
         [TestMethod]
         public void ATextThatIsTooLongEndsInDots()
         {
-            var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-            var drawn = Drawn("Enable mavlink signing", new RectangleF(50, 60, 60, 20), format);
-            Assert.IsTrue(drawn.Right > 95 && drawn.Right <= 110, drawn.ToString());
+            var words = string.Concat(Enumerable.Repeat("''''' ", 20));
+            var line = new RectangleF(50, 60, 60, 20);
+            var cut = Drawn(words, line, new StringFormat(StringFormatFlags.NoWrap));
+            Assert.IsTrue(cut.Height < 6, cut.ToString());
+            var dots = Drawn(words, line, new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter });
+            Assert.IsTrue(dots.Height > 7 && dots.Right > 95 && dots.Right <= 110, dots.ToString());
             // more lines than fit: the last one that does ends in dots
-            var lines = Drawn("one two three four five six seven eight nine ten", new RectangleF(50, 60, 60, 30),
-                new StringFormat { Trimming = StringTrimming.EllipsisCharacter });
-            Assert.IsTrue(lines.Bottom <= 91, lines.ToString());
+            var lines = Drawn(words, new RectangleF(50, 60, 60, 30), new StringFormat { Trimming = StringTrimming.EllipsisCharacter });
+            Assert.IsTrue(lines.Height > 20 && lines.Height < 25, lines.ToString());
         }
 
         [TestMethod]
         public void ATextKeepsItsIndentAndItsLine()
         {
-            var plain = Drawn("Compass", box, new StringFormat());
-            var indented = Drawn("   Compass", box, new StringFormat());
+            var plain = Drawn("Comass", box, new StringFormat());
+            var indented = Drawn("   Comass", box, new StringFormat());
             Assert.IsTrue(indented.Left > plain.Left + 5, plain + " " + indented);
-            var underlined = Drawn("Compass", box, new StringFormat(), FontStyle.Underline);
-            var without = Drawn("Comass", box, new StringFormat());
-            Assert.IsTrue(underlined.Bottom > without.Bottom, without + " " + underlined);
+            var underlined = Drawn("Comass", box, new StringFormat(), FontStyle.Underline);
+            Assert.IsTrue(underlined.Bottom > plain.Bottom, plain + " " + underlined);
+        }
+
+        // A size that was measured is often cut to whole pixels, and a text can end in a space.
+        [DataTestMethod]
+        [DataRow("Write Params", 0)]
+        [DataRow("Battery Monitor ", 1)]
+        public void ATextFitsIntoItsOwnSize(string text, int more)
+        {
+            using (var picture = new Bitmap(10, 10))
+            using (var graphics = Graphics.FromImage(picture))
+            using (var font = new Font("Liberation Sans", 8.25f))
+            {
+                var width = (int) graphics.MeasureString(text.Trim(), font).Width + more;
+                Assert.AreEqual(font.Height, graphics.MeasureString(text, font, width).Height, width + " wide");
+            }
         }
 
         // Labels of the designer often end in a line break.

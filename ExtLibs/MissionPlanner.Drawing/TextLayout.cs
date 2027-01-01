@@ -24,6 +24,9 @@ namespace System.Drawing
             if (format.HotkeyPrefix != HotkeyPrefix.None)
                 text = WithoutPrefix(text);
 
+            // a size that was measured is often cut to whole pixels, and its text still fits
+            if (box.Width > 0)
+                box.Width++;
             var wraps = box.Width > 0 && (format.FormatFlags & StringFormatFlags.NoWrap) == 0;
             text = text.Replace("\r\n", "\n");
             // a line break at the very end begins no line
@@ -58,17 +61,17 @@ namespace System.Drawing
 
         void Wrap(string line, float width)
         {
-            while (_paint.MeasureText(line) > width)
+            // the spaces at the end may lie beyond the edge
+            while (_paint.MeasureText(line.TrimEnd()) > width)
             {
                 var fits = Math.Max(1, (int) _paint.BreakText(line, width));
-                // the space after the last word may lie beyond the edge
                 var end = line.LastIndexOf(' ', Math.Min(fits, line.Length - 1));
                 if (end <= 0 || line.Substring(0, end).Trim().Length == 0)
                     end = fits;
                 Lines.Add(line.Substring(0, end).TrimEnd());
                 line = line.Substring(end).TrimStart();
             }
-            Lines.Add(line);
+            Lines.Add(_paint.MeasureText(line) > width ? line.TrimEnd() : line);
         }
 
         void Trim(SizeF box, int lineHeight)
