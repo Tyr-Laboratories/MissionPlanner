@@ -1,7 +1,11 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SkiaSharp;
@@ -34,8 +38,11 @@ namespace MissionPlannerLinux.Tests
 
         public void Dispose()
         {
-            form.BeginInvoke((Action) form.Close);
-            Assert.IsTrue(thread.Join(10000), "the form did not close");
+            // The form can close when no dialog is open. A test that failed can have left one.
+            for (var time = Stopwatch.StartNew(); !thread.Join(20) && time.ElapsedMilliseconds < 10000;)
+                if (form.IsHandleCreated)
+                    form.BeginInvoke((Action) (Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Modal) ?? form).Close);
+            Assert.IsFalse(thread.IsAlive, "the form did not close");
             if (Interlocked.Exchange(ref thrown, null) is { } e)
                 throw new AssertFailedException("a control threw", e);
         }
@@ -146,17 +153,113 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
-        // As a host gives a move of the mouse, in the window's own pixels.
-        static void MoveMouse(FormsThread forms, Control to, int x = 5, int y = 5)
+        // As a host gives what the mouse does, in the window's own pixels.
+        static void Mouse(FormsThread forms, Msg message, Control to, int x = 5, int y = 5, int buttons = 0)
         {
             forms.Ask(() =>
             {
                 var at = to.PointToScreen(new Point(x, y));
-                XplatUI.driver.SendMessage(IntPtr.Zero, Msg.WM_MOUSEMOVE, IntPtr.Zero, (IntPtr) (at.Y << 16 | at.X));
+                XplatUI.driver.SendMessage(IntPtr.Zero, message, (IntPtr) buttons, (IntPtr) (at.Y << 16 | at.X));
                 Application.DoEvents();
                 return 0;
             });
         }
+
+        static void MoveMouse(FormsThread forms, Control to, int x = 5, int y = 5) =>
+            Mouse(forms, Msg.WM_MOUSEMOVE, to, x, y);
+
+        static void Click(FormsThread forms, Control to)
+        {
+            MoveMouse(forms, to);
+            Mouse(forms, Msg.WM_LBUTTONDOWN, to, buttons: 1);
+            Mouse(forms, Msg.WM_LBUTTONUP, to);
+        }
+
+        [TestMethod]
+        public void AControlKnowsThatTheMouseHasLeft()
+        {
+            int entered = 0, left = 0;
+            var control = new Label();
+            control.MouseEnter += (s, e) => entered++;
+            control.MouseLeave += (s, e) => left++;
+            var form = new Form { ClientSize = new Size(300, 300) };
+            form.Controls.Add(control);
+            using (var forms = FormsThread.Run(form))
+            {
+                MoveMouse(forms, control);
+                MoveMouse(forms, form, 200, 200);
+                Assert.AreEqual((1, 1), (entered, left), "over the bare form");
+                MoveMouse(forms, control);
+                Assert.AreEqual((2, 1), (entered, left), "back again");
+            }
+        }
+
+        [TestMethod]
+        public void AClickDoesNotReachThePageBehindADialog()
+        {
+            var button = new Button();
+            var clicks = 0;
+            button.Click += (s, e) => clicks++;
+            var form = new Form { ClientSize = new Size(800, 600) };
+            form.Controls.Add(button);
+            using (var forms = FormsThread.Run(form))
+            {
+                Click(forms, button);
+                Assert.AreEqual(1, clicks);
+                var inside = new Button();
+                var closed = 0;
+                inside.Click += (s, e) => closed++;
+                var dialog = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(400, 300), ClientSize = new Size(200, 100) };
+                dialog.Controls.Add(inside);
+                form.BeginInvoke((Action) (() => dialog.ShowDialog()));
+                Assert.IsTrue(SpinWait.SpinUntil(() => forms.Ask(() => dialog.Visible), 2000));
+                Click(forms, button);
+                Assert.AreEqual(1, clicks, "behind the dialog");
+                Click(forms, inside);
+                Assert.AreEqual(1, closed, "in the dialog");
+                forms.Ask(() =>
+                {
+                    dialog.Close();
+                    return 0;
+                });
+                Click(forms, button);
+                Assert.AreEqual(2, clicks, "after the dialog");
+            }
+        }
+
+        [TestMethod]
+        public void TheWheelIsForWhatIsUnderTheMouse()
+        {
+            Control turned = null;
+            var behind = new Panel { Size = new Size(300, 300) };
+            var form = new Form { ClientSize = new Size(600, 600) };
+            form.Controls.Add(behind);
+            var inside = new Panel { Size = new Size(100, 100) };
+            var second = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(50, 50), ClientSize = new Size(100, 100) };
+            second.Controls.Add(inside);
+            foreach (var panel in new[] { behind, inside })
+                panel.MouseWheel += (s, e) => turned = (Control) s;
+            using (var forms = FormsThread.Run(form))
+            {
+                MoveMouse(forms, behind, 250, 250);
+                Mouse(forms, Msg.WM_MOUSEWHEEL, behind, 250, 250, 120 << 16);
+                Assert.AreSame(behind, turned);
+                forms.Ask(() =>
+                {
+                    second.Show();
+                    return 0;
+                });
+                MoveMouse(forms, inside, 50, 50);
+                Mouse(forms, Msg.WM_MOUSEWHEEL, inside, 50, 50, 120 << 16);
+                Assert.AreSame(inside, turned, "in a window on top");
+                forms.Ask(() =>
+                {
+                    second.Close();
+                    return 0;
+                });
+            }
+        }
+
 
         [TestMethod]
         public void PointerFollowsTheControl()
@@ -183,9 +286,10 @@ namespace MissionPlannerLinux.Tests
         [TestMethod]
         public void AControlElsewhereDoesNotChangeThePointer()
         {
-            var box = new TextBox();
+            // not at the upper left, neither in the form nor on the screen
+            var box = new TextBox { Left = 150 };
             var button = new Button { Top = 50 };
-            var form = new Form();
+            var form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(250, 250) };
             form.Controls.AddRange(new Control[] { box, button });
             using (var forms = FormsThread.Run(form))
             {
