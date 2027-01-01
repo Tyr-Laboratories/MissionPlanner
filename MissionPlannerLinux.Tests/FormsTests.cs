@@ -909,6 +909,39 @@ namespace MissionPlannerLinux.Tests
             Thread.Sleep(200);
         }
 
+        // A list that is filled anew gives each of its boxes a tip.
+        [TestMethod]
+        public void AToolTipKeepsNoControlThatIsGone()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+            {
+                var tips = forms.Ask(() => new ToolTip());
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+                WeakReference Gone()
+                {
+                    using (var box = new CheckBox())
+                    {
+                        tips.SetToolTip(box, "its name");
+                        return new WeakReference(box);
+                    }
+                }
+
+                var gone = Enumerable.Range(0, 10).Select(i => forms.Ask(Gone)).ToArray();
+                SpinWait.SpinUntil(() =>
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    return !gone.Any(box => box.IsAlive);
+                }, 2000);
+                forms.Ask(() =>
+                {
+                    tips.Dispose();
+                    return 0;
+                });
+                Assert.AreEqual(0, gone.Count(box => box.IsAlive));
+            }
+        }
+
         // As on Windows. A page or a dialog ends without a word to its tips.
         [TestMethod]
         public void AToolTipsWindowGoesWithIt()
