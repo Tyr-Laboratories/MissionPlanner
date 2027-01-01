@@ -50,6 +50,10 @@ namespace GMap.NET.Internals
             {
                 overlays = new PureImage[4];
             }
+            else if (OverlaysCount == overlays.Length)
+            {
+                Array.Resize(ref overlays, overlays.Length * 2);
+            }
 #if !PocketPC
             overlays[Interlocked.Increment(ref OverlaysCount) - 1] = i;
 #else

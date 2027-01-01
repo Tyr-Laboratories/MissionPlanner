@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text.RegularExpressions;
 using ICSharpCode.SharpZipLib.Zip;
@@ -168,16 +169,22 @@ namespace MissionPlanner.Utilities
                 if (oceantile.Contains(filename))
                     return altresponce.Ocean;
 
+                var path = cache.ContainsKey(filename) ? filename : Find(filename);
+
                 // is it in our dl queue
                 lock (objlock)
                 {
-                    if (queue.Contains(filename))
+                    if (path == null && queue.Contains(filename))
                     {
                         return altresponce.Invalid;
                     }
                 }
 
-                if (cache.ContainsKey(filename) || File.Exists(datadirectory + Path.DirectorySeparatorChar + filename))
+                // a broken file in the own folder is not downloaded again
+                if (path == null && File.Exists(datadirectory + Path.DirectorySeparatorChar + filename))
+                    return altresponce.Invalid;
+
+                if (path != null)
                 {
                     // srtm hgt files
 
@@ -192,7 +199,7 @@ namespace MissionPlanner.Utilities
                         }
 
                         using (
-                            FileStream fs = new FileStream(datadirectory + Path.DirectorySeparatorChar + filename,
+                            FileStream fs = new FileStream(path,
                                 FileMode.Open, FileAccess.Read, FileShare.Read))
                         {
 
@@ -405,6 +412,78 @@ namespace MissionPlanner.Utilities
             }
 
             return altresponce.Invalid;
+        }
+
+        /// <summary>
+        /// Where the file of a square is: in Mission Planner's own folder, or on one of the user's drives, in
+        /// Maps/Terrain. Null if none has all of it.
+        /// </summary>
+        public static string Find(string filename)
+        {
+            return new[] {datadirectory}.Concat(MapDrives.Folders().Select(folder => Path.Combine(folder, "Terrain")))
+                .Select(folder => Path.Combine(folder, filename)).FirstOrDefault(Whole);
+        }
+
+        // A square has 1201 or 3601 heights to a side. A file that was cut off has fewer.
+        private static bool Whole(string path)
+        {
+            var file = new FileInfo(path);
+            return file.Exists && (file.Length == 1201 * 1201 * 2 || file.Length == 3601 * 3601 * 2);
+        }
+
+        /// <summary>
+        /// The name of the file for the square of one degree that this place is in.
+        /// </summary>
+        public static string FileOf(double lat, double lng)
+        {
+            return GetFilename(lat, lng);
+        }
+
+        /// <summary>
+        /// Puts the file of a square in a folder, if it is not there: Mission Planner's own, or the download
+        /// server's, which does not stay in Mission Planner's. A square of sea alone has none, and gets one with
+        /// no heights, since a map with no internet has no other way to know. False if it could not be done.
+        /// </summary>
+        public static async Task<bool> Save(string filename, string folder)
+        {
+            var path = Path.Combine(folder, filename);
+            var own = datadirectory + Path.DirectorySeparatorChar + filename;
+            try
+            {
+                if (Whole(path))
+                    return true;
+
+                Directory.CreateDirectory(datadirectory);
+                var had = Whole(own);
+                if (!had)
+                {
+                    File.Delete(own);
+                    await get3secfile(filename).ConfigureAwait(false);
+                }
+
+                if (!Whole(own) && !oceantile.Contains(filename))
+                    return false;
+
+                Directory.CreateDirectory(folder);
+                if (Whole(own))
+                    File.Copy(own, path + ".part", true);
+                else
+                    File.WriteAllBytes(path + ".part", new byte[1201 * 1201 * 2]);
+                File.Delete(path);
+                File.Move(path + ".part", path);
+                if (!had)
+                {
+                    File.Delete(own);
+                    File.Delete(own + ".zip");
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+                return false;
+            }
         }
 
         private static void StartQueueProcess()

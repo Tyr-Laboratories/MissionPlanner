@@ -346,6 +346,8 @@ namespace MissionPlanner
             // add my custom map providers
             GMap.NET.MapProviders.GMapProviders.List.Add(Maps.WMSProvider.Instance);
             GMap.NET.MapProviders.GMapProviders.List.Add(Maps.WMTSProvider.Instance);
+            Maps.CustomMapServer.Url = Settings.Instance["MapServerURL", ""];
+            GMap.NET.MapProviders.GMapProviders.List.Add(Maps.CustomMapServer.Instance);
             GMap.NET.MapProviders.GMapProviders.List.Add(Maps.Custom.Instance);
             GMap.NET.MapProviders.GMapProviders.List.Add(Maps.NoMap.Instance);
             GMap.NET.MapProviders.GMapProviders.List.Add(Maps.Earthbuilder.Instance);

@@ -183,6 +183,8 @@ namespace MissionPlanner.GCSViews
 
             comboBoxMapType.SelectedValueChanged += comboBoxMapType_SelectedValueChanged;
 
+            InitOfflineMaps();
+
             MainMap.RoutesEnabled = true;
 
             //MainMap.MaxZoom = 18;
@@ -279,6 +281,7 @@ namespace MissionPlanner.GCSViews
             Frame.DataSource = EnumTranslator.EnumToList<altmode>();
 
             updateMapType(null, null);
+            ApplyOfflineMaps();
 
             // hide the map to prevent redraws when its loaded
             panelMap.Visible = false;
@@ -2521,6 +2524,13 @@ namespace MissionPlanner.GCSViews
 
         private void comboBoxMapType_SelectedValueChanged(object sender, EventArgs e)
         {
+            if (offline)
+            {
+                // kept for when the online maps are shown again
+                Settings.Instance["MapType"] = comboBoxMapType.Text;
+                return;
+            }
+
             try
             {
                 // check if we are setting the initial state
@@ -3010,6 +3020,9 @@ namespace MissionPlanner.GCSViews
             fenceHomeCircleToolStripMenuItem.Visible =
                 cmb_missiontype.SelectedValue is MAVLink.MAV_MISSION_TYPE type &&
                 type == MAVLink.MAV_MISSION_TYPE.FENCE;
+
+            // an offline map is on a drive already
+            prefetchToolStripMenuItem.Enabled = prefetchWPPathToolStripMenuItem.Enabled = !offline;
 
             isMouseClickOffMenu = false; // Just incase
         }
@@ -3662,6 +3675,12 @@ namespace MissionPlanner.GCSViews
             fetchpathrip = true;
 
             maxzoom = Math.Min(maxzoom, MainMap.MaxZoom);
+
+            var places = pointlist.Where(pnt => pnt != null).ToList();
+            var legs = places.Skip(1).Zip(places, (to, from) => RectLatLng.FromLTRB(Math.Min(from.Lng, to.Lng),
+                Math.Max(from.Lat, to.Lat), Math.Max(from.Lng, to.Lng), Math.Min(from.Lat, to.Lat))).ToList();
+            if (PrefetchToDrive(legs, 1, maxzoom))
+                return;
 
             // zoom
             for (int i = 1; i <= maxzoom; i++)
@@ -5373,6 +5392,9 @@ namespace MissionPlanner.GCSViews
 
         public void prefetchToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (NoDriveForPrefetch())
+                return;
+
             RectLatLng area = MainMap.SelectedArea;
             if (area.IsEmpty)
             {
@@ -5398,6 +5420,9 @@ namespace MissionPlanner.GCSViews
                 minzoom = tilePrefetcherMenu.Minimum;
                 maxzoom = tilePrefetcherMenu.Maximum;
                 tilePrefetcherMenu.Dispose();
+
+                if (PrefetchToDrive(new List<RectLatLng> {area}, minzoom, maxzoom))
+                    return;
 
                 for (int i = minzoom; i <= maxzoom; i++)
                 {
@@ -5430,6 +5455,9 @@ namespace MissionPlanner.GCSViews
 
         public void prefetchWPPathToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            if (NoDriveForPrefetch())
+                return;
+
             FetchPath();
         }
 
@@ -8304,6 +8332,10 @@ Column 1: Field type (RALLY is the only one at the moment -- may have RALLY_LAND
 
         private void MainMap_OnMapTypeChanged(GMapProvider type)
         {
+            // the dropdown keeps the online map
+            if (type == OfflineMaps.Instance)
+                return;
+
             comboBoxMapType.SelectedItem = MainMap.MapProvider;
 
             if (type == WMSProvider.Instance)
@@ -8700,8 +8732,9 @@ Column 1: Field type (RALLY is the only one at the moment -- may have RALLY_LAND
             {
                 // Create a backup of the map provider
                 var provider = MainMap.MapProvider;
-                // Set map provider to OpenStreetMap
-                MainMap.MapProvider = GMapProviders.OpenStreetMap;
+                // Set map provider to OpenStreetMap, which finds the place for an offline map as it is
+                if (!offline)
+                    MainMap.MapProvider = GMapProviders.OpenStreetMap;
                 // Zoom to the region specified
                 GeoCoderStatusCode status = MainMap.SetPositionByKeywords(place);
                 // Restore the map provider
@@ -8852,10 +8885,11 @@ Column 1: Field type (RALLY is the only one at the moment -- may have RALLY_LAND
             BUT_InjectCustomMap.Text = rm.GetString("BUT_InjectCustomMap.Text");
             progressBarInjectCustomMap.Visible = false;
             progressBarInjectCustomMap.Value = 0;
-            int index = comboBoxMapType.FindString("Custom");
+            int index = comboBoxMapType.FindStringExact("Custom");
             if (index != -1)
             {
                 comboBoxMapType.SelectedIndex = index;
+                ShowOffline(false);
 
                 //Clear memory cache and force map reload
                 GMaps.Instance.MemoryCache.Clear();

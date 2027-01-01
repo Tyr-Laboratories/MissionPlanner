@@ -30,6 +30,16 @@ namespace GMap.NET
       int retry;
       public bool Shuffle = true;
 
+      /// <summary>
+      /// saves a tile in place of the tile cache, if set. False if it could not.
+      /// </summary>
+      public Func<int, GPoint, bool> SaveTile;
+
+      /// <summary>
+      /// true once there is no use in going on, if set
+      /// </summary>
+      public Func<bool> Ended;
+
       public TilePrefetcher()
       {
          InitializeComponent();
@@ -182,6 +192,9 @@ namespace GMap.NET
 
       bool CacheTiles(int zoom, GPoint p)
       {
+         if(SaveTile != null)
+            return SaveTile(zoom, p);
+
          foreach(var pr in provider.Overlays)
          {
             Exception ex;
@@ -248,7 +261,7 @@ namespace GMap.NET
 
          for(int i = 0; i < all; i++)
          {
-            if(worker.CancellationPending)
+            if(worker.CancellationPending || Ended != null && Ended())
                break;
 
             GPoint p = list[i];

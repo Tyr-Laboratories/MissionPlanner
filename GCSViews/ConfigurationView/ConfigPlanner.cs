@@ -17,7 +17,7 @@ using WebCamService;
 
 namespace MissionPlanner.GCSViews.ConfigurationView
 {
-    public partial class ConfigPlanner : MyUserControl, IActivate
+    public partial class ConfigPlanner : MyUserControl, IActivate, IDeactivate
     {
         private List<CultureInfo> _languages;
         private bool startup;
@@ -38,6 +38,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             CMB_Layout.Items.Add(DisplayNames.Custom);
 
             txt_log_dir.TextChanged += OnLogDirTextChanged;
+            AddMapServer();
 
             CMB_severity.Items.Add(SeverityLevel.Emergency);
             CMB_severity.Items.Add(SeverityLevel.Alert);
@@ -55,6 +56,12 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             );
         }
 
+
+        // Called when the user goes to another page, also by the main menu, with which no field loses the focus
+        public void Deactivate()
+        {
+            takeMapServer();
+        }
 
         // Called every time that this control is made current in the backstage view
         public void Activate()
@@ -1176,6 +1183,37 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                 return;
             Settings.Instance["mapCache"] = CMB_mapCache.Text;
             GMap.NET.GMaps.Instance.Mode = (GMap.NET.AccessMode)Enum.Parse(typeof(GMap.NET.AccessMode), Settings.Instance["mapCache"].ToString());
+        }
+
+        // Takes the address that is in the field, if it can be used.
+        private Action takeMapServer;
+
+        // The field for the user's map server, in a row of its own under the map's others.
+        private void AddMapServer()
+        {
+            var row = BUT_mapCacheDir.Bottom + 7;
+            var said = new Label {AutoSize = true, Location = new Point(txt_log_dir.Right + 6, row + 3)};
+            var field = new TextBox
+                {Name = "txt_map_server", Location = new Point(txt_log_dir.Left, row), Width = txt_log_dir.Width, Text = Settings.Instance["MapServerURL", ""]};
+            takeMapServer = () =>
+            {
+                var url = field.Text.Trim();
+                said.Text = CustomMapServer.Missing(url) ?? "";
+                if (said.Text != "" || url == CustomMapServer.Url)
+                    return;
+                Settings.Instance["MapServerURL"] = url;
+                CustomMapServer.Use(url);
+                FlightPlanner.ReloadMaps(map => map == CustomMapServer.Instance);
+            };
+            field.Leave += (sender, e) => takeMapServer();
+            field.KeyDown += (sender, e) =>
+            {
+                if (e.KeyCode != Keys.Enter)
+                    return;
+                e.SuppressKeyPress = true;
+                takeMapServer();
+            };
+            Controls.AddRange(new Control[] {new Label {Text = "Map Server URL", AutoSize = true, Location = new Point(label13.Left, row + 3)}, field, said});
         }
 
         private void BUT_mapCacheDir_Click(object sender, EventArgs e)

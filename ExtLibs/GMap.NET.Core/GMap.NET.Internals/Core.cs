@@ -4,6 +4,7 @@ namespace GMap.NET.Internals
    using System;
    using System.Collections.Generic;
    using System.Diagnostics;
+   using System.Linq;
    using System.Threading;
    using GMap.NET.Projections;
    using System.IO;
@@ -932,9 +933,10 @@ namespace GMap.NET.Internals
                            }
 
                            // check for parent tiles if not found
-                           if(img == null && okZoom > 0 && fillEmptyTiles && Provider.Projection is MercatorProjection)
+                           int sharpest = tl.OnDisk ? tl.SharpestAt(task.Value.Pos, task.Value.Zoom) : okZoom;
+                           if(img == null && sharpest > 0 && fillEmptyTiles && Provider.Projection is MercatorProjection)
                            {
-                              int zoomOffset = task.Value.Zoom > okZoom ? task.Value.Zoom - okZoom : 1;
+                              int zoomOffset = task.Value.Zoom > sharpest ? task.Value.Zoom - sharpest : 1;
                               long Ix = 0;
                               GPoint parentTile = GPoint.Empty;
 
@@ -943,6 +945,12 @@ namespace GMap.NET.Internals
                                  Ix = (long)Math.Pow(2, zoomOffset);
                                  parentTile = new GMap.NET.GPoint((task.Value.Pos.X / Ix), (task.Value.Pos.Y / Ix));
                                  img = GMaps.Instance.GetImageFrom(tl, parentTile, task.Value.Zoom - zoomOffset++, out ex);
+                              }
+
+                              // a full map on a disk is not enlarged over a sharper one
+                              if(img != null && tl.OnDisk && !tl.Layer && t.Overlays.Any(under => under.Ix < Ix))
+                              {
+                                 img = null;
                               }
 
                               if(img != null)
