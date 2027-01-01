@@ -116,6 +116,8 @@ namespace MissionPlannerLinux.Tests
             Click(Find(data, "BUT_quickauto"));
             App.Wait(() => state.mode == "Auto", 10, "not in Auto");
             App.Wait(() => state.wpno >= 4, 60, "it does not fly the mission");
+            App.Wait(() => state.Location.GetDistance(new PointLatLngAlt(47.503, 8.5)) < Parameters["WP_RADIUS"].Value, 30,
+                "it does not fly to the last point");
             Assert.IsTrue(state.alt > 40, state.alt + " m");
             App.Picture("simulator-data.png").Dispose();
 
@@ -157,7 +159,7 @@ namespace MissionPlannerLinux.Tests
                 foreach (var row in App.Ask(() => table.Rows.Cast<DataGridViewRow>().Select(row => (LogIndex.loginfo) row.Tag).ToArray()))
                 {
                     // Mission Planner's own log counts its seconds, of which the simulator needs a fifth
-                    Assert.IsTrue(row.TimeInAir > 3 && row.DistTraveled > 500, row.Name + ": " + row.TimeInAir + " s, " + row.DistTraveled + " m");
+                    Assert.IsTrue(row.TimeInAir > 3 && row.DistTraveled > 1000, row.Name + ": " + row.TimeInAir + " s, " + row.DistTraveled + " m");
                     Assert.IsNotNull(row.img, "no map of " + row.Name);
                 }
             }
