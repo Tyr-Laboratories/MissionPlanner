@@ -202,7 +202,7 @@ internal class StartupHook
 
     static Form Dialog() => Planner.Forms().LastOrDefault(form => form.Modal);
 
-    static BackstageView Find(Control control) => control as BackstageView ??
+    internal static BackstageView Find(Control control) => control as BackstageView ??
         control.Controls.Cast<Control>().Select(Find).FirstOrDefault(found => found != null);
 
     // A page that asks as it closes, as ConfigHWCompass2 does after a change.

@@ -21,6 +21,39 @@ namespace MissionPlannerLinux.Tests
         [DllImport(Library)]
         static extern int XSendEvent(IntPtr display, IntPtr window, bool propagate, IntPtr mask, IntPtr[] e);
 
+        [DllImport(Library)]
+        static extern IntPtr XDefaultRootWindow(IntPtr display);
+
+        [DllImport(Library)]
+        static extern IntPtr XGetImage(IntPtr display, IntPtr window, int x, int y, int width, int height, UIntPtr planes, int format);
+
+        [DllImport(Library)]
+        static extern int XFree(IntPtr data);
+
+        // Reads one row of the screen again and again until the end, as often as it can, and counts how many times
+        // it was of one colour.
+        public static (int read, int empty) Watch(int y, int width, Func<bool> end)
+        {
+            var display = XOpenDisplay(IntPtr.Zero);
+            var root = XDefaultRootWindow(display);
+            var row = new int[width];
+            var (read, empty) = (0, 0);
+            for (; !end(); read++)
+            {
+                // an XImage, whose pixels are at byte 16, with 32 bits each
+                var image = XGetImage(display, root, 0, y, width, 1, new UIntPtr(0xffffff), 2);
+                var pixels = Marshal.ReadIntPtr(image, 16);
+                Marshal.Copy(pixels, row, 0, width);
+                XFree(pixels);
+                XFree(image);
+                if (Array.TrueForAll(row, pixel => pixel == row[0]))
+                    empty++;
+            }
+
+            XCloseDisplay(display);
+            return (read, empty);
+        }
+
         public static void AskToClose(long window)
         {
             var display = XOpenDisplay(IntPtr.Zero);

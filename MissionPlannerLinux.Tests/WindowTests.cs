@@ -479,9 +479,7 @@ namespace MissionPlannerLinux.Tests
         public void TheMenuOfPagesLeavesNoWindows()
         {
             App.Do(() => MainV2.View.ShowScreen("SWConfig"));
-            BackstageView Find(Control control) => control as BackstageView ??
-                control.Controls.Cast<Control>().Select(Find).FirstOrDefault(found => found != null);
-            var menu = App.Ask(() => Find(MainV2.View.current.Control));
+            var menu = App.Ask(() => StartupHook.Find(MainV2.View.current.Control));
             int Windows(int times)
             {
                 for (var i = 0; i < times; i++)
@@ -585,6 +583,25 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // The page before it stays on the screen until the next one is drawn.
+        [TestMethod]
+        public void APageThatOpensIsNeverEmpty()
+        {
+            var names = new[] { "FlightPlanner", "Simulation", "FlightData", "FlightPlanner", "FlightData", "Simulation", "FlightData" };
+            var changed = 0;
+            var watch = System.Threading.Tasks.Task.Run(() => Desktop.Watch(540, 1920, () => Volatile.Read(ref changed) == names.Length));
+            foreach (var name in names)
+            {
+                App.Do(() => MainV2.View.ShowScreen(name));
+                App.Settle();
+                changed++;
+            }
+
+            var (read, empty) = watch.Result;
+            Assert.IsTrue(read > 500, read + " looks are too few");
+            Assert.AreEqual(0, empty, "of " + read);
+        }
+
         [TestMethod]
         public void SmallAndBack()
         {
@@ -651,10 +668,10 @@ namespace MissionPlannerLinux.Tests
                 return bytes / 1000000;
             }
 
-            // what the test before this one drew goes too, and then there is room for 100 MB of pictures
-            App.Wait(() => Used() < Hwnd.Gpu.GetResourceCacheLimit() / 1000000 - 110, 10, "no room");
-            App.Settle();
+            // what the test before this one drew goes too, and the pages that it opened stay
+            Thread.Sleep(6000);
             var before = Used();
+            Hwnd.Gpu.SetResourceCacheLimit((before + 200) * 1000000);
             var box = new PictureBox { Size = new Size(800, 800) };
             App.Do(() =>
             {

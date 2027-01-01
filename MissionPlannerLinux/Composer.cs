@@ -17,13 +17,15 @@ namespace MissionPlannerLinux
         readonly Stopwatch waited = new Stopwatch();
         readonly HashSet<Hwnd> without = new HashSet<Hwnd>();
 
-        // True while the last frame stays, since a control of the next one is not painted yet.
+        // True while the last frame stays, since a part of the next one is not there or not painted yet.
         public bool Waits => waited.IsRunning;
 
+        // False when what it drew is not to be shown.
         public bool Draw(SKCanvas canvas)
         {
+            var changes = XplatUIMine.Changes;
             var windows = XplatUIMine.WindowsInOrder();
-            if (!Painted(windows))
+            if (!IsWhole(windows))
                 return false;
 
             canvas.Clear(SKColors.Black);
@@ -41,16 +43,20 @@ namespace MissionPlannerLinux
             if (XplatUIMine.TextCursor(out var at))
                 using (var paint = new SKPaint { Color = SKColors.White, BlendMode = SKBlendMode.Difference })
                     canvas.DrawRect(SKRect.Create(at.X, at.Y, at.Width, at.Height), paint);
-            return true;
+
+            // the page can have begun to change meanwhile
+            if (changes != XplatUIMine.Changes)
+                waited.Start();
+            return !Waits;
         }
 
-        bool Painted(List<Hwnd> windows)
+        bool IsWhole(List<Hwnd> windows)
         {
             List<Hwnd> bare;
             lock (Hwnd.windows)
                 bare = Hwnd.windows.Values.OfType<Hwnd>()
                     .Where(w => !w.HasClient && !without.Contains(w) && IsSeen(w, windows)).ToList();
-            if (bare.Count > 0 && waited.Elapsed < longest)
+            if ((bare.Count > 0 || XplatUIMine.Changing) && waited.Elapsed < longest)
             {
                 waited.Start();
                 return false;
