@@ -6229,6 +6229,18 @@ namespace MissionPlanner.GCSViews
         /// </summary>
         private static PropertyInfo[] statusTabProperties;
 
+        /// <summary>
+        /// a value with the digits that are sure, as .NET Framework writes it. .NET writes them all.
+        /// </summary>
+        private static string StatusText(object value)
+        {
+            if (value is float)
+                return ((float) value).ToString("G7");
+            if (value is double)
+                return ((double) value).ToString("G15");
+            return value?.ToString();
+        }
+
         private void tabStatus_Paint(object sender, PaintEventArgs e)
         {
             if (statusTabProperties == null)
@@ -6251,7 +6263,7 @@ namespace MissionPlanner.GCSViews
                     g.DrawString(field.Name, this.Font, br, new RectangleF(x, y, 120, 15));
 
                     if (cs != null)
-                        g.DrawString(field.GetValue(cs)?.ToString(), this.Font,
+                        g.DrawString(StatusText(field.GetValue(cs)), this.Font,
                             br, new RectangleF(x + 120, y, 50, 15));
 
                     x += 0;

@@ -22,6 +22,15 @@ namespace MissionPlannerLinux.Tests
                 string.Join(",", plugins.Select(t => t.FullName).OrderBy(n => n)));
         }
 
+        // .NET gives each digit that a value has, and .NET Framework only those that are sure.
+        [TestMethod]
+        public void TheStatusTabShowsTheSureDigits()
+        {
+            var text = typeof(MissionPlanner.GCSViews.FlightData).GetMethod("StatusText", BindingFlags.NonPublic | BindingFlags.Static);
+            var shown = new object[] { 8.4999998f, 0.1f, 0.1 + 0.2, 7, "Manual", null }.Select(value => text.Invoke(null, new[] { value }));
+            CollectionAssert.AreEqual(new object[] { "8.5", "0.1", "0.3", "7", "Manual", null }, shown.ToArray());
+        }
+
         // .NET has no BinaryFormatter any more. A form that has such an object in its resources does not open.
         [TestMethod]
         public void EachResourceLoads()
