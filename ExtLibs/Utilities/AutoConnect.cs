@@ -287,9 +287,9 @@ namespace MissionPlanner.Utilities
                     {
                         // where the pipeline will listen itself
                         var address = Regex.Match(connectionInfo.ConfigString ?? "", @"\budpsrc\b[^!]*\baddress=""?([^\s!""]+)");
-                        var client = new UdpClient(new IPEndPoint(address.Success
-                            ? Dns.GetHostAddresses(address.Groups[1].Value).First(a => a.AddressFamily == AddressFamily.InterNetwork)
-                            : IPAddress.Any, connectionInfo.Port));
+                        var client = new UdpClient(new IPEndPoint(
+                            IPAddress.TryParse(address.Groups[1].Value, out var its) ? its
+                            : address.Groups[1].Value == "localhost" ? IPAddress.Loopback : IPAddress.Any, connectionInfo.Port));
                         client.BeginReceive(clientdataVideo, client);
                     }
                     catch (Exception ex)

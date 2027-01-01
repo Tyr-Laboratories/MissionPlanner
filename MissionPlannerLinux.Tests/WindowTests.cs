@@ -709,9 +709,11 @@ namespace MissionPlannerLinux.Tests
         [DataRow("address=127.0.0.1 port=5691", "udp 127.0.0.1:5691")]
         [DataRow("port=5692 address=\"localhost\"", "udp 127.0.0.1:5692")]
         [DataRow("port=5693", "udp 0.0.0.0:5693")]
+        [DataRow("address=0.0.0.0 port=5694", "udp 0.0.0.0:5694")]
+        [DataRow("address=::1 port=5695", "udp6 [::1]:5695")]
         public void TheWaitForAVideoIsWhereItsPipelineListens(string source, string address)
         {
-            var port = int.Parse(address.Split(':')[1]);
+            var port = int.Parse(address.Split(':').Last());
             AutoConnect.ProcessEntry(new AutoConnect.ConnectionInfo("test", true, port, AutoConnect.ProtocolType.Udp,
                 AutoConnect.ConnectionFormat.Video, AutoConnect.Direction.Inbound, "udpsrc " + source + " ! fakesink name=address=10.0.0.1"));
             Assert.AreEqual(address, Running.Listens(Environment.ProcessId).Single(a => a.EndsWith(":" + port)));
