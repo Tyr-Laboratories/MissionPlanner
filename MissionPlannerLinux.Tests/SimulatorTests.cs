@@ -84,23 +84,22 @@ namespace MissionPlannerLinux.Tests
             public override short getValueForChannel(int channel) => 2000;
         }
 
-        [TestMethod]
-        public void NoStickValueIsSent()
+        [DataTestMethod]
+        [DataRow(false, MAVLink.MAVLINK_MSG_ID.RC_CHANNELS_OVERRIDE)]
+        [DataRow(true, MAVLink.MAVLINK_MSG_ID.MANUAL_CONTROL)]
+        public void NoStickValueIsSent(bool manual, MAVLink.MAVLINK_MSG_ID values)
         {
             var sent = new ConcurrentBag<uint>();
             void Sent(object port, MAVLink.MAVLinkMessage message) => sent.Add(message.msgid);
-            var joystick = new FullSticks();
+            var joystick = new FullSticks { manual_control = manual };
             for (var i = 1; i <= 18; i++)
                 joystick.setChannel(i, joystickaxis.X, false, 0);
             MainV2.comPort.OnPacketSent += Sent;
             try
             {
-                foreach (var manual in new[] { false, true })
-                {
-                    joystick.manual_control = manual;
-                    MainV2.joystick = joystick;
-                    Thread.Sleep(1500);
-                }
+                MainV2.joystick = joystick;
+                App.Wait(() => sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.HEARTBEAT), 10, "it is not seen what is sent");
+                Thread.Sleep(1000);
             }
             finally
             {
@@ -108,9 +107,7 @@ namespace MissionPlannerLinux.Tests
                 MainV2.comPort.OnPacketSent -= Sent;
             }
 
-            Assert.IsTrue(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.HEARTBEAT), "it is not seen what is sent");
-            Assert.IsFalse(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.RC_CHANNELS_OVERRIDE), "override");
-            Assert.IsFalse(sent.Contains((uint) MAVLink.MAVLINK_MSG_ID.MANUAL_CONTROL), "manual control");
+            Assert.IsFalse(sent.Contains((uint) values), values.ToString());
         }
 
         [TestMethod]
