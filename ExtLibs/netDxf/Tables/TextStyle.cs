@@ -375,8 +375,8 @@ namespace netDxf.Tables
                 if (!File.Exists(fontFile)) return string.Empty;
             }
 
-            var font = System.Geometry.Text.Font.FromStream(File.OpenRead(fontFile));
-            return font.Family;
+            using (var font = SkiaSharp.SKTypeface.FromFile(fontFile))
+                return font?.FamilyName ?? string.Empty;
         }
 
         #endregion

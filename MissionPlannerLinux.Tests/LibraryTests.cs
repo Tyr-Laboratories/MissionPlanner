@@ -125,6 +125,11 @@ namespace MissionPlannerLinux.Tests
             StringAssert.Contains(File.ReadAllText(file), "<model>Packed</model>");
         }
 
+        // A drawing names a font by its file, and the style has the name of its family.
+        [TestMethod]
+        public void AFontsFileSaysItsFamily() =>
+            Assert.AreEqual("Liberation Sans", new netDxf.Tables.TextStyle("a", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf").FontFamilyName);
+
         // The libraries are built against older packages than the program has. .NET looks for a method that is called
         // only when it compiles the caller. Generic ones are left out, which it compiles for each use.
         [TestMethod]
