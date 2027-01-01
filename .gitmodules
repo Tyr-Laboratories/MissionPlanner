@@ -1,4 +1,4 @@
 [submodule "ExtLibs/mono"]
 	path = ExtLibs/mono
-	url = https://github.com/meee1/mono.git
+	url = https://github.com/Tyr-Laboratories/mono.git
 	shallow = true
