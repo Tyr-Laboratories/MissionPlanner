@@ -3646,6 +3646,7 @@ namespace MissionPlanner
                 System.Configuration.ConfigurationManager.AppSettings["BetaUpdateLocationVersion"] = "";
             }
 
+#if !LIBDESKTOP
             try
             {
                 // single update check per day - in a seperate thread
@@ -3664,6 +3665,7 @@ namespace MissionPlanner
             {
                 log.Error("Update check failed", ex);
             }
+#endif
 
             // play a tlog that was passed to the program/ load a bin log passed
             if (Program.args.Length > 0)
@@ -3978,6 +3980,7 @@ namespace MissionPlanner
             }
         }
 
+#if !LIBDESKTOP
         private void checkupdate(object stuff)
         {
             if (Program.WindowsStoreApp)
@@ -3992,6 +3995,7 @@ namespace MissionPlanner
                 log.Error("Update check failed", ex);
             }
         }
+#endif
 
         private void MainV2_Resize(object sender, EventArgs e)
         {

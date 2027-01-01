@@ -206,6 +206,7 @@ namespace MissionPlanner
 
             System.Windows.Forms.Application.ThreadException += Application_ThreadException;
 
+#if !LIBDESKTOP
             if (args.Length > 0 && args[0] == "/update")
             {
                 Utilities.Update.DoUpdate();
@@ -218,6 +219,7 @@ namespace MissionPlanner
                 Utilities.Update.DoUpdate();
                 return;
             }
+#endif
 
             name = "Mission Planner";
 
@@ -650,6 +652,7 @@ namespace MissionPlanner
 
             }
 
+#if !LIBDESKTOP
             try
             {
                 foreach (string newupdater in Directory.GetFiles(Settings.GetRunningDirectory(), "Updater.exe*.new"))
@@ -676,6 +679,7 @@ namespace MissionPlanner
             {
                 log.Error("Exception during update", ex);
             }
+#endif
         }
 
 

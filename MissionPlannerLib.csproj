@@ -543,6 +543,11 @@
     </PackageReference>
  </ItemGroup>
 
+ <!-- A new version comes with the ground station's own release. -->
+ <ItemGroup Condition="'$(LibDesktop)' == 'true'">
+   <Compile Remove="Utilities\Update.cs" />
+ </ItemGroup>
+
  <!-- As the Windows program has them. Phones have empty ones in ZZZLibShims.cs. -->
  <ItemGroup Condition="'$(LibDesktop)' == 'true'">
    <PackageReference Include="IronPython" Version="3.4.2" />

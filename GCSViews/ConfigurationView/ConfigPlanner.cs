@@ -28,6 +28,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             startup = true;
 
             InitializeComponent();
+#if LIBDESKTOP
+            CHK_beta.Dispose();
+#endif
             CMB_Layout.Items.Add(DisplayNames.Basic);
             CMB_Layout.Items.Add(DisplayNames.Advanced);
             CMB_Layout.Items.Add(DisplayNames.Custom);
@@ -154,7 +157,9 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             SetCheckboxFromConfig("speechaltenabled", CHK_speechaltwarning);
             SetCheckboxFromConfig("speecharmenabled", CHK_speecharmdisarm);
             SetCheckboxFromConfig("speechlowspeedenabled", CHK_speechlowspeed);
+#if !LIBDESKTOP
             SetCheckboxFromConfig("beta_updates", CHK_beta);
+#endif
             SetCheckboxFromConfig("password_protect", CHK_Password);
             SetCheckboxFromConfig("showairports", CHK_showairports);
             SetCheckboxFromConfig("enableadsb", chk_ADSB);
@@ -853,9 +858,11 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         private void CHK_beta_CheckedChanged(object sender, EventArgs e)
         {
+#if !LIBDESKTOP
             Settings.Instance["beta_updates"] = CHK_beta.Checked.ToString();
 
             MissionPlanner.Utilities.Update.dobeta = CHK_beta.Checked;
+#endif
         }
 
         private void CHK_Password_CheckedChanged(object sender, EventArgs e)

@@ -12,6 +12,11 @@ namespace MissionPlanner.GCSViews
         public Help()
         {
             InitializeComponent();
+#if LIBDESKTOP
+            // a new version comes with the ground station's own release
+            BUT_updatecheck.Dispose();
+            BUT_betaupdate.Dispose();
+#endif
         }
 
         public void Activate()
@@ -24,15 +29,18 @@ namespace MissionPlanner.GCSViews
             {
             }
 
+#if !LIBDESKTOP
             if (Program.WindowsStoreApp)
             {
                 BUT_betaupdate.Visible = false;
                 BUT_updatecheck.Visible = false;
             }
+#endif
         }
 
         public void BUT_updatecheck_Click(object sender, EventArgs e)
         {
+#if !LIBDESKTOP
             try
             {
                 if (Program.WindowsStoreApp)
@@ -45,6 +53,7 @@ namespace MissionPlanner.GCSViews
             {
                 CustomMessageBox.Show(ex.ToString(), Strings.ERROR);
             }
+#endif
         }
 
         private void CHK_showconsole_CheckedChanged(object sender, EventArgs e)
@@ -65,6 +74,7 @@ namespace MissionPlanner.GCSViews
 
         private void BUT_betaupdate_Click(object sender, EventArgs e)
         {
+#if !LIBDESKTOP
             try
             {
                 Utilities.Update.dobeta = true;
@@ -80,6 +90,7 @@ namespace MissionPlanner.GCSViews
             {
                 CustomMessageBox.Show(ex.ToString(), Strings.ERROR);
             }
+#endif
         }
     }
 }
