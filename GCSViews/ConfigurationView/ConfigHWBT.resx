@@ -211,7 +211,7 @@
     <value>270, 58</value>
   </data>
   <data name="BUT_btsettings.Size" type="System.Drawing.Size, System.Drawing">
-    <value>60, 21</value>
+    <value>90, 21</value>
   </data>
   <data name="BUT_btsettings.TabIndex" type="System.Int32, mscorlib">
     <value>79</value>

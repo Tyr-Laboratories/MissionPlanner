@@ -1,0 +1,7 @@
+# The overlaps that are meant, by page and controls (PageTextTests).
+FlightPlanner lbl_homedist+MainMap   # the distances lie on the map
+FlightPlanner lbl_prevdist+MainMap
+FlightPlanner lbl_distance+MainMap
+ConfigFFT LBL_max+trackBar1   # a slider's ends lie on its lower edge, below its marks
+ConfigFFT LBL_min+trackBar1
+ConfigFirmware linkLabel1+pictureBoxOctaQuad   # a link in the empty top of a picture

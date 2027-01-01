@@ -193,7 +193,7 @@
     <value>473, 19</value>
   </data>
   <data name="lbl_currentmode.Size" type="System.Drawing.Size, System.Drawing">
-    <value>215, 32</value>
+    <value>215, 41</value>
   </data>
   <data name="lbl_currentmode.TabIndex" type="System.Int32, mscorlib">
     <value>140</value>

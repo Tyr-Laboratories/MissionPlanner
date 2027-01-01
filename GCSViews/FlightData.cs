@@ -3376,7 +3376,8 @@ namespace MissionPlanner.GCSViews
                 }
                 else if (combo != null)
                 {
-                    preferred = new Size(Math.Max(combo.Width,
+                    // wide enough for the names of the modes, and its list is as wide as its entries
+                    preferred = new Size(Math.Max(84,
                         TextRenderer.MeasureText(combo.Text, combo.Font).Width +
                         SystemInformation.VerticalScrollBarWidth + 6), combo.PreferredHeight);
                     combo.DropDown += ActionComboDropDown;
@@ -3385,7 +3386,8 @@ namespace MissionPlanner.GCSViews
                 {
                     preferred = TextRenderer.MeasureText(control.Text, control.Font,
                         Size.Empty, TextFormatFlags.SingleLine);
-                    preferred += new Size(12, 12);
+                    // so that the table fits into a quarter of a screen of 1920 pixels
+                    preferred += new Size(3, 12);
                 }
 
                 int column = tableLayoutPanel1.GetColumn(control);

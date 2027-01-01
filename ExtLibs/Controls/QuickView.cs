@@ -97,7 +97,8 @@ namespace MissionPlanner.Controls
 
                 e.DrawString(desc, this.Font, new SolidBrush(this.ForeColor), this.Width / 2 - mid, 5);
 
-                y = extent.Height;
+                // below the heading, which starts at 5
+                y = 5 + extent.Height;
             }
             //
             {
