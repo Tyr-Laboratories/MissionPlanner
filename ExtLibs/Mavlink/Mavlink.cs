@@ -347,6 +347,7 @@ public partial class MAVLink
         new message_info(11042, "ESC_TELEMETRY_21_TO_24", 201, 44, 44, typeof( mavlink_esc_telemetry_21_to_24_t )),
         new message_info(11043, "ESC_TELEMETRY_25_TO_28", 193, 44, 44, typeof( mavlink_esc_telemetry_25_to_28_t )),
         new message_info(11044, "ESC_TELEMETRY_29_TO_32", 189, 44, 44, typeof( mavlink_esc_telemetry_29_to_32_t )),
+        new message_info(11050, "GPS_STATUS_EXTENDED", 204, 248, 248, typeof( mavlink_gps_status_extended_t )),
         new message_info(11060, "NAMED_VALUE_STRING", 162, 78, 78, typeof( mavlink_named_value_string_t )),
         new message_info(12900, "OPEN_DRONE_ID_BASIC_ID", 114, 44, 44, typeof( mavlink_open_drone_id_basic_id_t )),
         new message_info(12901, "OPEN_DRONE_ID_LOCATION", 254, 59, 59, typeof( mavlink_open_drone_id_location_t )),
@@ -747,6 +748,7 @@ public partial class MAVLink
         ESC_TELEMETRY_21_TO_24 = 11042,
         ESC_TELEMETRY_25_TO_28 = 11043,
         ESC_TELEMETRY_29_TO_32 = 11044,
+        GPS_STATUS_EXTENDED = 11050,
         NAMED_VALUE_STRING = 11060,
         OPEN_DRONE_ID_BASIC_ID = 12900,
         OPEN_DRONE_ID_LOCATION = 12901,
@@ -14345,6 +14347,174 @@ public partial class MAVLink
         //[FieldOffset(40)]
         [MarshalAs(UnmanagedType.ByValArray,SizeConst=4)]
 		public byte[] temperature;
+    };
+
+    
+    /// extensions_start 0
+    [StructLayout(LayoutKind.Sequential,Pack=1,Size=248)]
+    ///<summary> Per-signal GNSS receiver status with full multi-band detail. Superset of GPS_STATUS with no fixed-size satellite arrays; instead, paginated packed payloads carry per-signal entries (16 B each) and per-satellite extras (4 B each) covering NAV-SIG, NAV-SAT, NAV-DOP, MON-RF, NAV-PVT data. When the GCS requests this message via MAV_CMD_REQUEST_MESSAGE or sets a non-zero stream rate via MAV_CMD_SET_MESSAGE_INTERVAL, the autopilot sends all pages back-to-back with consistent (page_index, total_pages) so the GCS can reassemble a complete snapshot. Default stream rate is 0 (off). See ardupilot/gnss DSDL definitions 20009.SignalInfo and 20010.GNSSEpochStatus for full field semantics. </summary>
+    public struct mavlink_gps_status_extended_t
+    {
+        /// packet ordered constructor
+        public mavlink_gps_status_extended_t(ulong time_usec,uint itow_ms,ushort gps_week,ushort pdop_x100,ushort hdop_x100,ushort vdop_x100,ushort tdop_x100,byte gps_instance,byte page_index,byte total_pages,byte satellites_visible,byte signals_visible,byte num_sats_used,byte jamming_state,byte spoofing_state,byte signals_in_page,byte sats_in_page,byte[] data) 
+        {
+            this.time_usec = time_usec;
+            this.itow_ms = itow_ms;
+            this.gps_week = gps_week;
+            this.pdop_x100 = pdop_x100;
+            this.hdop_x100 = hdop_x100;
+            this.vdop_x100 = vdop_x100;
+            this.tdop_x100 = tdop_x100;
+            this.gps_instance = gps_instance;
+            this.page_index = page_index;
+            this.total_pages = total_pages;
+            this.satellites_visible = satellites_visible;
+            this.signals_visible = signals_visible;
+            this.num_sats_used = num_sats_used;
+            this.jamming_state = jamming_state;
+            this.spoofing_state = spoofing_state;
+            this.signals_in_page = signals_in_page;
+            this.sats_in_page = sats_in_page;
+            this.data = data;
+            
+        }
+        
+        /// packet xml order
+        public static mavlink_gps_status_extended_t PopulateXMLOrder(ulong time_usec,uint itow_ms,ushort gps_week,byte gps_instance,byte page_index,byte total_pages,byte satellites_visible,byte signals_visible,byte num_sats_used,ushort pdop_x100,ushort hdop_x100,ushort vdop_x100,ushort tdop_x100,byte jamming_state,byte spoofing_state,byte signals_in_page,byte sats_in_page,byte[] data) 
+        {
+            var msg = new mavlink_gps_status_extended_t();
+
+            msg.time_usec = time_usec;
+            msg.itow_ms = itow_ms;
+            msg.gps_week = gps_week;
+            msg.gps_instance = gps_instance;
+            msg.page_index = page_index;
+            msg.total_pages = total_pages;
+            msg.satellites_visible = satellites_visible;
+            msg.signals_visible = signals_visible;
+            msg.num_sats_used = num_sats_used;
+            msg.pdop_x100 = pdop_x100;
+            msg.hdop_x100 = hdop_x100;
+            msg.vdop_x100 = vdop_x100;
+            msg.tdop_x100 = tdop_x100;
+            msg.jamming_state = jamming_state;
+            msg.spoofing_state = spoofing_state;
+            msg.signals_in_page = signals_in_page;
+            msg.sats_in_page = sats_in_page;
+            msg.data = data;
+            
+            return msg;
+        }
+        
+
+        /// <summary>System time of measurement.  [us] </summary>
+        [Units("[us]")]
+        [Description("System time of measurement.")]
+        //[FieldOffset(0)]
+        public  ulong time_usec;
+
+        /// <summary>GPS Time of Week.  [ms] </summary>
+        [Units("[ms]")]
+        [Description("GPS Time of Week.")]
+        //[FieldOffset(8)]
+        public  uint itow_ms;
+
+        /// <summary>GPS week number.   </summary>
+        [Units("")]
+        [Description("GPS week number.")]
+        //[FieldOffset(12)]
+        public  ushort gps_week;
+
+        /// <summary>Position DOP * 100.   </summary>
+        [Units("")]
+        [Description("Position DOP * 100.")]
+        //[FieldOffset(14)]
+        public  ushort pdop_x100;
+
+        /// <summary>Horizontal DOP * 100.   </summary>
+        [Units("")]
+        [Description("Horizontal DOP * 100.")]
+        //[FieldOffset(16)]
+        public  ushort hdop_x100;
+
+        /// <summary>Vertical DOP * 100.   </summary>
+        [Units("")]
+        [Description("Vertical DOP * 100.")]
+        //[FieldOffset(18)]
+        public  ushort vdop_x100;
+
+        /// <summary>Time DOP * 100.   </summary>
+        [Units("")]
+        [Description("Time DOP * 100.")]
+        //[FieldOffset(20)]
+        public  ushort tdop_x100;
+
+        /// <summary>GPS instance (0=primary, 1=secondary).   </summary>
+        [Units("")]
+        [Description("GPS instance (0=primary, 1=secondary).")]
+        //[FieldOffset(22)]
+        public  byte gps_instance;
+
+        /// <summary>0-based page index within this batch.   </summary>
+        [Units("")]
+        [Description("0-based page index within this batch.")]
+        //[FieldOffset(23)]
+        public  byte page_index;
+
+        /// <summary>Total number of pages in this batch.   </summary>
+        [Units("")]
+        [Description("Total number of pages in this batch.")]
+        //[FieldOffset(24)]
+        public  byte total_pages;
+
+        /// <summary>Total unique satellites across all pages.   </summary>
+        [Units("")]
+        [Description("Total unique satellites across all pages.")]
+        //[FieldOffset(25)]
+        public  byte satellites_visible;
+
+        /// <summary>Total unique signals across all pages (>= satellites_visible for multi-band).   </summary>
+        [Units("")]
+        [Description("Total unique signals across all pages (>= satellites_visible for multi-band).")]
+        //[FieldOffset(26)]
+        public  byte signals_visible;
+
+        /// <summary>Number of satellites contributing to current fix.   </summary>
+        [Units("")]
+        [Description("Number of satellites contributing to current fix.")]
+        //[FieldOffset(27)]
+        public  byte num_sats_used;
+
+        /// <summary>UBX-MON-RF: 0=unknown 1=ok 2=warning 3=critical.   </summary>
+        [Units("")]
+        [Description("UBX-MON-RF: 0=unknown 1=ok 2=warning 3=critical.")]
+        //[FieldOffset(28)]
+        public  byte jamming_state;
+
+        /// <summary>UBX-NAV-PVT.flags3: 0=unknown 1=none 2=indicated 3=multiple.   </summary>
+        [Units("")]
+        [Description("UBX-NAV-PVT.flags3: 0=unknown 1=none 2=indicated 3=multiple.")]
+        //[FieldOffset(29)]
+        public  byte spoofing_state;
+
+        /// <summary>Number of 16-byte SignalInfo blocks at the start of data[].   </summary>
+        [Units("")]
+        [Description("Number of 16-byte SignalInfo blocks at the start of data[].")]
+        //[FieldOffset(30)]
+        public  byte signals_in_page;
+
+        /// <summary>Number of 4-byte sat-extras blocks following the signal blocks in data[].   </summary>
+        [Units("")]
+        [Description("Number of 4-byte sat-extras blocks following the signal blocks in data[].")]
+        //[FieldOffset(31)]
+        public  byte sats_in_page;
+
+        /// <summary>Packed payload: signals_in_page * 16 byte SignalInfo blocks, then sats_in_page * 4 byte sat-extras blocks. Page boundary never splits a block. SignalInfo layout (per ardupilot.gnss.SignalInfo DSDL 20009): [0] gnss_id, [1] sv_id, [2] sig_id, [3] freq_id (GLONASS slot), [4] cno, [5] elevation_deg (int8 + 90 offset), [6-7] azimuth_deg (int16 LE), [8-11] pr_residual_mm (int32 LE), [12-15] sig_flags (uint32 LE). Sat-extras layout: [0] gnss_id, [1] sv_id, [2-3] sat_flags (uint16 LE: bit 0 svUsed, bits 1-3 orbitSource, bit 4 ephAvail, bit 5 almAvail, bit 6 anoAvail, bit 7 aopAvail, bit 8 sbasCorrUsed, bit 9 rtcmCorrUsed, bit 10 slasCorrUsed).   </summary>
+        [Units("")]
+        [Description("Packed payload: signals_in_page * 16 byte SignalInfo blocks, then sats_in_page * 4 byte sat-extras blocks. Page boundary never splits a block. SignalInfo layout (per ardupilot.gnss.SignalInfo DSDL 20009): [0] gnss_id, [1] sv_id, [2] sig_id, [3] freq_id (GLONASS slot), [4] cno, [5] elevation_deg (int8 + 90 offset), [6-7] azimuth_deg (int16 LE), [8-11] pr_residual_mm (int32 LE), [12-15] sig_flags (uint32 LE). Sat-extras layout: [0] gnss_id, [1] sv_id, [2-3] sat_flags (uint16 LE: bit 0 svUsed, bits 1-3 orbitSource, bit 4 ephAvail, bit 5 almAvail, bit 6 anoAvail, bit 7 aopAvail, bit 8 sbasCorrUsed, bit 9 rtcmCorrUsed, bit 10 slasCorrUsed).")]
+        //[FieldOffset(32)]
+        [MarshalAs(UnmanagedType.ByValArray,SizeConst=216)]
+		public byte[] data;
     };
 
     

@@ -2061,6 +2061,27 @@
       <field type="uint16_t[4]" name="rpm" units="rpm">RPM (eRPM).</field>
       <field type="uint16_t[4]" name="count">count of telemetry packets received (wraps at 65535).</field>
     </message>
+    <message id="11050" name="GPS_STATUS_EXTENDED">
+      <description>Per-signal GNSS receiver status with full multi-band detail. Superset of GPS_STATUS with no fixed-size satellite arrays; instead, paginated packed payloads carry per-signal entries (16 B each) and per-satellite extras (4 B each) covering NAV-SIG, NAV-SAT, NAV-DOP, MON-RF, NAV-PVT data. When the GCS requests this message via MAV_CMD_REQUEST_MESSAGE or sets a non-zero stream rate via MAV_CMD_SET_MESSAGE_INTERVAL, the autopilot sends all pages back-to-back with consistent (page_index, total_pages) so the GCS can reassemble a complete snapshot. Default stream rate is 0 (off). See ardupilot/gnss DSDL definitions 20009.SignalInfo and 20010.GNSSEpochStatus for full field semantics.</description>
+      <field type="uint64_t" name="time_usec" units="us">System time of measurement.</field>
+      <field type="uint32_t" name="itow_ms" units="ms">GPS Time of Week.</field>
+      <field type="uint16_t" name="gps_week">GPS week number.</field>
+      <field type="uint8_t" name="gps_instance">GPS instance (0=primary, 1=secondary).</field>
+      <field type="uint8_t" name="page_index">0-based page index within this batch.</field>
+      <field type="uint8_t" name="total_pages">Total number of pages in this batch.</field>
+      <field type="uint8_t" name="satellites_visible">Total unique satellites across all pages.</field>
+      <field type="uint8_t" name="signals_visible">Total unique signals across all pages (>= satellites_visible for multi-band).</field>
+      <field type="uint8_t" name="num_sats_used">Number of satellites contributing to current fix.</field>
+      <field type="uint16_t" name="pdop_x100">Position DOP * 100.</field>
+      <field type="uint16_t" name="hdop_x100">Horizontal DOP * 100.</field>
+      <field type="uint16_t" name="vdop_x100">Vertical DOP * 100.</field>
+      <field type="uint16_t" name="tdop_x100">Time DOP * 100.</field>
+      <field type="uint8_t" name="jamming_state">UBX-MON-RF: 0=unknown 1=ok 2=warning 3=critical.</field>
+      <field type="uint8_t" name="spoofing_state">UBX-NAV-PVT.flags3: 0=unknown 1=none 2=indicated 3=multiple.</field>
+      <field type="uint8_t" name="signals_in_page">Number of 16-byte SignalInfo blocks at the start of data[].</field>
+      <field type="uint8_t" name="sats_in_page">Number of 4-byte sat-extras blocks following the signal blocks in data[].</field>
+      <field type="uint8_t[216]" name="data">Packed payload: signals_in_page * 16 byte SignalInfo blocks, then sats_in_page * 4 byte sat-extras blocks. Page boundary never splits a block. SignalInfo layout (per ardupilot.gnss.SignalInfo DSDL 20009): [0] gnss_id, [1] sv_id, [2] sig_id, [3] freq_id (GLONASS slot), [4] cno, [5] elevation_deg (int8 + 90 offset), [6-7] azimuth_deg (int16 LE), [8-11] pr_residual_mm (int32 LE), [12-15] sig_flags (uint32 LE). Sat-extras layout: [0] gnss_id, [1] sv_id, [2-3] sat_flags (uint16 LE: bit 0 svUsed, bits 1-3 orbitSource, bit 4 ephAvail, bit 5 almAvail, bit 6 anoAvail, bit 7 aopAvail, bit 8 sbasCorrUsed, bit 9 rtcmCorrUsed, bit 10 slasCorrUsed).</field>
+    </message>
     <message id="11060" name="NAMED_VALUE_STRING">
       <description>Send a key-value pair as string. The use of this message is discouraged for normal packets, but a quite efficient way for testing new messages and getting experimental debug output.</description>
       <field type="uint32_t" name="time_boot_ms" units="ms">Timestamp (time since system boot).</field>
