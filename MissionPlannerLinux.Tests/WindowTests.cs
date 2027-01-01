@@ -355,6 +355,24 @@ namespace MissionPlannerLinux.Tests
             Assert.AreEqual(before, App.Ask(() => map.Zoom), "down");
         }
 
+        // What is under the mouse stays there.
+        [TestMethod]
+        public void TheWheelZoomsWhereTheMouseIs()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightPlanner"));
+            App.Settle();
+            var map = FlightPlanner.instance.MainMap;
+            var at = new Point(map.Width / 4, map.Height / 4);
+            var (zoom, place, mouse) = App.Ask(() => (map.Zoom, map.FromLocalToLatLng(at.X, at.Y), map.PointToScreen(at)));
+            App.X("mousemove " + mouse.X + " " + mouse.Y + " click 4");
+            App.Settle();
+            Assert.IsTrue(App.Ask(() => map.Zoom) > zoom);
+            var now = App.Ask(() => map.FromLatLngToLocal(place));
+            Assert.IsTrue(Math.Abs(now.X - at.X) <= 2 && Math.Abs(now.Y - at.Y) <= 2, now + " in place of " + at);
+            App.X("click 5");
+            App.Settle();
+        }
+
         [TestMethod]
         public void SmallAndBack()
         {
