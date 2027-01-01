@@ -180,6 +180,43 @@ public class FormsRender
         }
     }
 
+    // On a graphics chip a window is drawn only where no child lies on it, as Windows does it. A page has a dozen
+    // windows of its full size, and the chip would fill all of them for each frame.
+    static void DrawSeen(Hwnd hwnd, SKCanvas canvas, int x, int y, Dictionary<Hwnd, List<Hwnd>> children)
+    {
+        if (Hwnd.Gpu == null || !children.TryGetValue(hwnd, out var list))
+        {
+            hwnd.DrawClient(canvas, x, y);
+            return;
+        }
+
+        using (var seen = new SKRegion(SKRectI.Create(x, y, hwnd.ClientRect.Width, hwnd.ClientRect.Height)))
+        {
+            foreach (var child in list)
+                if (child.HasClient)
+                {
+                    int cx = 0, cy = 0;
+                    XplatUI.driver.ClientToScreen(child.client_window, ref cx, ref cy);
+                    seen.Op(SKRectI.Create(cx, cy, child.ClientRect.Width, child.ClientRect.Height), SKRegionOperation.Difference);
+                }
+
+            var parts = new List<SKRectI>();
+            using (var each = seen.CreateRectIterator())
+                while (each.Next(out var part))
+                    parts.Add(part);
+            // so many draws would cost more than the pixels do
+            if (parts.Count > 20)
+                parts = new List<SKRectI> { seen.Bounds };
+            foreach (var part in parts)
+            {
+                canvas.Save();
+                canvas.ClipRect(part);
+                hwnd.DrawClient(canvas, x, y);
+                canvas.Restore();
+            }
+        }
+    }
+
     static void DrawWindow(Hwnd hwnd, SKCanvas Canvas, bool forcerender, Dictionary<Hwnd, List<Hwnd>> children)
     {
         var x = 0;
@@ -218,7 +255,7 @@ public class FormsRender
                             if (hwnd.hwndbmpNC != null)
                                 Canvas.DrawImage(hwnd.hwndbmpNC, 
                                     new SKPoint(x - borders.left, y - borders.top), paint);
-                            hwnd.DrawClient(Canvas, x, y);
+                            DrawSeen(hwnd, Canvas, x, y, children);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;
@@ -238,7 +275,7 @@ public class FormsRender
                     {
                         if (hwnd.DrawNeeded || forcerender)
                         {
-                            hwnd.DrawClient(Canvas, x, y);
+                            DrawSeen(hwnd, Canvas, x, y, children);
 
                             // we needed to draw this, so everything after this is forced to render
                             forcerender = true;

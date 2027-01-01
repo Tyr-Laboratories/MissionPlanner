@@ -218,6 +218,28 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // It paints nothing, so what lies under it would be seen.
+        sealed class Nothing : Control
+        {
+            public Nothing() => SetStyle(ControlStyles.Opaque, true);
+        }
+
+        // As on Windows. A page has a dozen windows of its full size, and the chip would fill each one.
+        [TestMethod]
+        public void AWindowIsNotDrawnUnderItsChildren()
+        {
+            var form = Bare(300, 200, new Nothing { Bounds = new Rectangle(0, 0, 140, 200) }, new Nothing { Bounds = new Rectangle(160, 0, 140, 150) });
+            form.BackColor = Color.Red;
+            using (var forms = FormsThread.Run(form))
+            using (var picture = Picture(form, forms))
+            {
+                Assert.AreEqual(SKColors.Red, picture.GetPixel(150, 100), "between them");
+                Assert.AreEqual(SKColors.Red, picture.GetPixel(200, 170), "below the second");
+                Assert.AreNotEqual(SKColors.Red, picture.GetPixel(70, 100), "under the first");
+                Assert.AreNotEqual(SKColors.Red, picture.GetPixel(200, 100), "under the second");
+            }
+        }
+
         [TestMethod]
         public void ATreeShowsItsPicturesAndItsCorner()
         {
