@@ -444,9 +444,6 @@ namespace MissionPlanner
 
         public static int comPortBaud = 57600;
 
-        /// <summary>
-        /// mono detection
-        /// </summary>
         /// <summary>Not Windows: Linux or macOS, on Mono or .NET. Plugins read it by this name.</summary>
         public static bool MONO = false;
 
