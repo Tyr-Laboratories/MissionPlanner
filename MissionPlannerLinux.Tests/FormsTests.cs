@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -433,6 +434,41 @@ namespace MissionPlannerLinux.Tests
                 Thread.Sleep(200);
                 Assert.IsFalse(forms.Ask(() => new MissionPlanner.Controls.Status().Visible), "it shows from the start");
             }
+        }
+
+        // .NET gives no path for a folder that is not there, and a new user has neither Desktop nor Documents.
+        [DataTestMethod]
+        [DataRow(typeof(OpenFileDialog))]
+        [DataRow(typeof(SaveFileDialog))]
+        [DataRow(typeof(FolderBrowserDialog))]
+        public void AFileDialogOpens(Type type)
+        {
+            Assert.AreEqual("", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            if (Directory.Exists(".mono"))
+                Directory.Delete(".mono", true);
+            var form = new Form();
+            using (FormsThread.Run(form))
+            {
+                Exception thrown = null;
+                form.BeginInvoke((Action) (() =>
+                {
+                    try
+                    {
+                        ((CommonDialog) Activator.CreateInstance(type)).ShowDialog();
+                    }
+                    catch (Exception e)
+                    {
+                        thrown = e;
+                    }
+                }));
+                SpinWait.SpinUntil(() => thrown != null ||
+                    Application.OpenForms.Cast<Form>().ToArray().Any(f => f.Modal && f.Visible), 5000);
+                Assert.IsNull(thrown, thrown?.ToString());
+                Assert.AreEqual(2, Application.OpenForms.Count);
+            }
+
+            // what the dialogs remember is the user's
+            Assert.IsFalse(Directory.Exists(".mono"));
         }
 
         [TestMethod]
