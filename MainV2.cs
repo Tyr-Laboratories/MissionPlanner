@@ -1,5 +1,8 @@
 #if !LIB
 extern alias Drawing;
+using MPBitmap = Drawing::System.Drawing.Bitmap;
+#else
+using MPBitmap = System.Drawing.Bitmap;
 #endif
 
 using GMap.NET.WindowsForms;
@@ -2002,6 +2005,34 @@ namespace MissionPlanner
 
 
         /// <summary>
+        /// Shows a picture of a video behind the HUD, or none for null.
+        /// </summary>
+        public static void ShowVideo(HUD hud, MPBitmap image)
+        {
+            try
+            {
+                var old = hud.bgimage;
+                hud.bgimage = image == null ? null : OwnPicture(image);
+                old?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                log.Error(ex);
+            }
+        }
+
+        /// <summary>
+        /// A picture with pixels of its own. Those of a video's picture are GStreamer's, which frees them as
+        /// soon as OnNewImage returns.
+        /// </summary>
+        public static Bitmap OwnPicture(MPBitmap image)
+        {
+            using (var shared = new Bitmap(image.Width, image.Height, 4 * image.Width, PixelFormat.Format32bppPArgb,
+                       image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0))
+                return new Bitmap(shared);
+        }
+
+        /// <summary>
         /// overriding the OnCLosing is a bit cleaner than handling the event, since it
         /// is this object.
         ///
@@ -3434,74 +3465,11 @@ namespace MissionPlanner
                 }
             };
 
-            GCSViews.FlightData.hudGStreamer.OnNewImage += (sender, image) =>
-            {
-                try
-                {
-                    if (image == null)
-                    {
-                        GCSViews.FlightData.myhud.bgimage = null;
-                        return;
-                    }
+            GCSViews.FlightData.hudGStreamer.OnNewImage += (sender, image) => ShowVideo(GCSViews.FlightData.myhud, image);
 
-                    var old = GCSViews.FlightData.myhud.bgimage;
-                    GCSViews.FlightData.myhud.bgimage = new Bitmap(image.Width, image.Height, 4 * image.Width,
-                        PixelFormat.Format32bppPArgb,
-                        image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888)
-                            .Scan0);
-                    if (old != null)
-                        old.Dispose();
-                }
-                catch
-                {
-                }
-            };
+            vlcrender.onNewImage += (sender, image) => ShowVideo(GCSViews.FlightData.myhud, image);
 
-            vlcrender.onNewImage += (sender, image) =>
-            {
-                try
-                {
-                    if (image == null)
-                    {
-                        GCSViews.FlightData.myhud.bgimage = null;
-                        return;
-                    }
-
-                    var old = GCSViews.FlightData.myhud.bgimage;
-                    GCSViews.FlightData.myhud.bgimage = new Bitmap(image.Width,
-                        image.Height,
-                        4 * image.Width,
-                        PixelFormat.Format32bppPArgb,
-                        image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0);
-                    if (old != null)
-                        old.Dispose();
-                }
-                catch
-                {
-                }
-            };
-
-            CaptureMJPEG.onNewImage += (sender, image) =>
-            {
-                try
-                {
-                    if (image == null)
-                    {
-                        GCSViews.FlightData.myhud.bgimage = null;
-                        return;
-                    }
-
-                    var old = GCSViews.FlightData.myhud.bgimage;
-                    GCSViews.FlightData.myhud.bgimage = new Bitmap(image.Width, image.Height, 4 * image.Width,
-                        PixelFormat.Format32bppPArgb,
-                        image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0);
-                    if (old != null)
-                        old.Dispose();
-                }
-                catch
-                {
-                }
-            };
+            CaptureMJPEG.onNewImage += (sender, image) => ShowVideo(GCSViews.FlightData.myhud, image);
 
             try
             {

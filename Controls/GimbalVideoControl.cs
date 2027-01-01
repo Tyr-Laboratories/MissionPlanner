@@ -212,14 +212,18 @@ namespace MissionPlanner.Controls
 
         private void RenderFrame(object sender, MPBitmap image)
         {
+            var picture = image == null || image.Width <= 0 || image.Height <= 0 ? null : MainV2.OwnPicture(image);
             if (InvokeRequired)
-            {
-                BeginInvoke(new Action(() => RenderFrame(sender, image)));
-                return;
-            }
+                BeginInvoke(new Action(() => ShowPicture(picture)));
+            else
+                ShowPicture(picture);
+        }
+
+        private void ShowPicture(Bitmap picture)
+        {
             try
             {
-                if (image == null || image.Width <= 0 || image.Height <= 0)
+                if (picture == null)
                 {
                     VideoBox.Image?.Dispose();
                     VideoBox.Image = null;
@@ -228,11 +232,7 @@ namespace MissionPlanner.Controls
                 }
 
                 var old = VideoBox.Image;
-                VideoBox.Image = new Bitmap(
-                    image.Width, image.Height, 4 * image.Width,
-                    PixelFormat.Format32bppPArgb,
-                    image.LockBits(Rectangle.Empty, null, SKColorType.Bgra8888).Scan0
-                );
+                VideoBox.Image = picture;
                 
                 // Overlay tracking info
                 var tracking_status = selectedCamera?.CameraTrackingImageStatus ?? new mavlink_camera_tracking_image_status_t();

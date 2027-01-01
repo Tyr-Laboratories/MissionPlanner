@@ -20,6 +20,35 @@ namespace MissionPlannerLinux.Tests
             "videotestsrc is-live=true " + source +
             " ! video/x-raw,format=BGRA,width=320,height=240,framerate=30/1 ! appsink name=outsink sync=true";
 
+        // One picture is white and the next is black.
+        [TestMethod]
+        public void APictureOutlivesItsBuffer()
+        {
+            var hud = new HUD();
+            var kept = new List<(SKBitmap picture, SKColor first)>();
+            var video = new GStreamer();
+            video.OnNewImage += (sender, image) =>
+            {
+                MainV2.ShowVideo(hud, image);
+                var picture = hud.bgimage?.nativeSkBitmap;
+                if (picture != null && kept.Count < 10)
+                    kept.Add((picture, picture.GetPixel(160, 120)));
+            };
+            video.Start(Pipeline("pattern=blink"));
+            try
+            {
+                Assert.IsTrue(SpinWait.SpinUntil(() => kept.Count == 10, 5000), kept.Count + " pictures");
+                Thread.Sleep(1000);
+                Assert.IsTrue(kept.Select(k => k.first).Distinct().Count() > 1, "they are all alike");
+                CollectionAssert.AreEqual(kept.Select(k => k.first).ToArray(),
+                    kept.Select(k => k.picture.GetPixel(160, 120)).ToArray());
+            }
+            finally
+            {
+                video.Stop();
+            }
+        }
+
         [TestMethod]
         public void AVideoThatStopsComesBack()
         {
@@ -66,6 +95,30 @@ namespace MissionPlannerLinux.Tests
 
             Assert.IsTrue(Files() <= files + 2, files + " open files became " + Files());
             Assert.IsTrue(SpinWait.SpinUntil(() => Threads() <= threads + 2, 2000), threads + " threads became " + Threads());
+        }
+
+        [TestMethod]
+        public void StopAndStartWhileTheHudDraws()
+        {
+            var hud = new HUD { Size = new Size(320, 240), opengl = false };
+            var form = new System.Windows.Forms.Form();
+            form.Controls.Add(hud);
+            var video = new GStreamer();
+            video.OnNewImage += (sender, image) => MainV2.ShowVideo(hud, image);
+            using (var forms = FormsThread.Run(form))
+            {
+                var time = Stopwatch.StartNew();
+                for (var i = 0; i < 50; i++)
+                {
+                    video.Start(Pipeline("pattern=ball"));
+                    Thread.Sleep(i % 5 * 40);
+                }
+
+                Assert.IsTrue(SpinWait.SpinUntil(() => hud.bgimage != null, 5000), "no picture");
+                video.Stop();
+                Assert.IsNull(hud.bgimage, "the last picture stays");
+                Console.WriteLine("50 starts in " + time.Elapsed);
+            }
         }
     }
 }
