@@ -72,18 +72,22 @@ namespace MissionPlannerLinux.Tests
             var home = Folder();
             Directory.CreateDirectory(home + "/Mission Planner");
             var names = Enumerable.Range(0, 400).Select(i => "half_written_" + i).ToArray();
+            var end = false;
+            Task saves = null;
             try
             {
                 Environment.SetEnvironmentVariable("XDG_DATA_HOME", home);
                 foreach (var name in names)
                     Settings.Instance[name] = "a value";
                 Settings.Instance.Save();
-                var end = false;
-                var saves = Task.Run(() =>
+                void Save()
                 {
                     while (!Volatile.Read(ref end))
                         Settings.Instance.Save();
-                });
+                }
+
+                // two threads can save at once too
+                saves = Task.WhenAll(Task.Run(Save), Task.Run(Save));
                 for (var i = 0; i < 300; i++)
                     Assert.IsTrue(XDocument.Load(home + "/Mission Planner/config.xml").Root.Elements()
                         .Count(setting => setting.Name.LocalName.StartsWith("half_written_")) == 400);
@@ -93,6 +97,8 @@ namespace MissionPlannerLinux.Tests
             }
             finally
             {
+                Volatile.Write(ref end, true);
+                saves?.ContinueWith(task => { }).Wait();
                 foreach (var name in names)
                     Settings.Instance.Remove(name);
                 Environment.SetEnvironmentVariable("XDG_DATA_HOME", before);

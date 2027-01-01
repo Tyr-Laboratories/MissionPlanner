@@ -500,7 +500,15 @@ namespace MissionPlanner.Utilities
             }
         }
 
+        static readonly object saving = new object();
+
         public void Save()
+        {
+            lock (saving)
+                SaveAlone();
+        }
+
+        void SaveAlone()
         {
             string filename = GetConfigFullPath();
 
