@@ -108,6 +108,44 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        // A window that closes loses its parent, while the host's thread asks where it is for a frame.
+        [TestMethod]
+        public void AWindowCanLoseItsParentMeanwhile()
+        {
+            var control = new Control();
+            var form = new Form();
+            form.Controls.Add(control);
+            using (var forms = FormsThread.Run(form))
+            {
+                var window = Hwnd.ObjectFromHandle(forms.Ask(() => control.Handle));
+                var parent = window.parent;
+                var end = false;
+                var other = new Thread(() =>
+                {
+                    while (!Volatile.Read(ref end))
+                    {
+                        Volatile.Write(ref window.parent, null);
+                        Volatile.Write(ref window.parent, parent);
+                    }
+                });
+                other.Start();
+                try
+                {
+                    for (var time = Stopwatch.StartNew(); time.ElapsedMilliseconds < 1000;)
+                    {
+                        int x = 0, y = 0;
+                        XplatUI.driver.ClientToScreen(window.Handle, ref x, ref y);
+                        Assert.IsTrue(window.Mapped && window.Enabled);
+                    }
+                }
+                finally
+                {
+                    Volatile.Write(ref end, true);
+                    other.Join();
+                }
+            }
+        }
+
         // As a host gives a move of the mouse, in the window's own pixels.
         static void MoveMouse(FormsThread forms, Control to, int x = 5, int y = 5)
         {
