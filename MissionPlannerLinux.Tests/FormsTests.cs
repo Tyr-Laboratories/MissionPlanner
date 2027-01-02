@@ -738,6 +738,54 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
+        public void AnotherThreadCanStopATimer()
+        {
+            using (var forms = FormsThread.Run(new Form()))
+                for (var time = Stopwatch.StartNew(); time.ElapsedMilliseconds < 2000;)
+                {
+                    var timers = forms.Ask(() => Enumerable.Range(0, 300)
+                        .Select(i => new System.Windows.Forms.Timer { Interval = 60000, Enabled = true }).ToArray());
+                    foreach (var timer in timers)
+                        timer.Stop();
+                }
+        }
+
+        // It waits for the next form that is activated.
+        [TestMethod]
+        public void AThreadWithoutFormsCanStartATimer()
+        {
+            var form = new Form();
+            using (var forms = FormsThread.Run(form))
+            {
+                var end = false;
+                var other = new Thread(() =>
+                {
+                    while (!Volatile.Read(ref end))
+                        new System.Windows.Forms.Timer { Interval = 60000, Enabled = true }.Stop();
+                });
+                other.Start();
+                try
+                {
+                    for (var time = Stopwatch.StartNew(); time.ElapsedMilliseconds < 2000;)
+                        forms.Ask(() =>
+                        {
+                            XplatUI.driver.Activate(form.Handle);
+                            return 0;
+                        });
+                }
+                finally
+                {
+                    Volatile.Write(ref end, true);
+                    other.Join();
+                }
+
+                var kept = Hwnd.ObjectFromHandle(forms.Ask(() => form.Handle)).Queue.timer_list;
+                lock (kept.SyncRoot)
+                    Assert.AreEqual(0, kept.Cast<System.Windows.Forms.Timer>().Count(timer => timer.Interval == 60000), "stopped timers are kept");
+            }
+        }
+
+        [TestMethod]
         public void TextCursorBlinks()
         {
             var box = new TextBox { Text = "ab", Location = new Point(20, 30) };
