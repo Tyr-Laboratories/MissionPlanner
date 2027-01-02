@@ -821,17 +821,17 @@ namespace MissionPlannerLinux.Tests
                 Assert.AreEqual(150, forms.Ask(() => split.SplitterDistance));
 
                 // nor does it come back with another button, or when a control takes it away after the release
-                Mouse(forms, Msg.WM_RBUTTONDOWN, form, 350, 350, 2);
+                Mouse(forms, Msg.WM_RBUTTONDOWN, split, 250, 250, 2);
                 Assert.IsFalse(XplatUIMine.DraggedLine(out _), "it comes back");
-                Mouse(forms, Msg.WM_RBUTTONUP, form, 350, 350);
+                Mouse(forms, Msg.WM_RBUTTONUP, split, 250, 250);
                 forms.Ask(() =>
                 {
                     XplatUI.driver.DrawReversibleRectangle(split.Handle, bar, 1);
                     return 0;
                 });
-                Mouse(forms, Msg.WM_RBUTTONDOWN, form, 350, 350, 2);
+                Mouse(forms, Msg.WM_RBUTTONDOWN, split, 250, 250, 2);
                 Assert.IsFalse(XplatUIMine.DraggedLine(out _), "it comes back after the release");
-                Mouse(forms, Msg.WM_RBUTTONUP, form, 350, 350);
+                Mouse(forms, Msg.WM_RBUTTONUP, split, 250, 250);
             }
         }
 

@@ -37,7 +37,7 @@ namespace MissionPlannerLinux.Tests
         }
 
         [TestMethod]
-        public void OpensMaximized()
+        public void ThePageFillsTheWindow()
         {
             var at = App.Run("xdotool", "getwindowgeometry " + App.Window);
             StringAssert.Contains(at, "Geometry: 1920x1080");
