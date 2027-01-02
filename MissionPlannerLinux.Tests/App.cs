@@ -35,6 +35,9 @@ namespace MissionPlannerLinux.Tests
             // no map server is asked
             GMap.NET.GMaps.Instance.Mode = GMap.NET.AccessMode.CacheOnly;
             thread.Start();
+            Wait(() => System.Windows.Forms.Hwnd.Gpu != null, 20, "there is no window");
+            // no window manager is there, which would maximize it
+            X("windowsize " + Window + " 1920 1080");
             Wait(() => MainV2.instance is { Visible: true } && Ask(() => MainV2.View.current?.Name) == "FlightData", 40);
             Settle();
         }

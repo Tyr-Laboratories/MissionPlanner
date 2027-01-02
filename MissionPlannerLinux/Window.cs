@@ -39,10 +39,13 @@ namespace MissionPlannerLinux
             wakes = Sdl.SDL_RegisterEvents(1);
             Sdl.SDL_GL_SetAttribute(Sdl.GlStencilSize, 8);
             Sdl.Check(Sdl.SDL_GetDisplayUsableBounds(0, out var screen) == 0);
-            window = Sdl.SDL_CreateWindow(title, screen.X, screen.Y, screen.Width, screen.Height,
-                Sdl.WindowOpenGl | Sdl.WindowResizable | Sdl.WindowMaximized);
+            // This is its size when it is no longer maximized. SDL takes the size that it has for that when it gets its
+            // smallest one, so it is maximized after that.
+            window = Sdl.SDL_CreateWindow(title, screen.X, screen.Y, screen.Width * 3 / 4, screen.Height * 3 / 4,
+                Sdl.WindowOpenGl | Sdl.WindowResizable);
             Sdl.Check(window != IntPtr.Zero);
             Sdl.SDL_SetWindowMinimumSize(window, Planner.Smallest.Width, Planner.Smallest.Height);
+            Sdl.SDL_MaximizeWindow(window);
             Sdl.Check(Sdl.SDL_GL_CreateContext(window) != IntPtr.Zero);
             Sdl.SDL_GL_GetAttribute(Sdl.GlStencilSize, out stencil);
             Sdl.SDL_GL_SetSwapInterval(1);

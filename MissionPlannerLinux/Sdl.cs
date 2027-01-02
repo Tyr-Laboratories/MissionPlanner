@@ -9,7 +9,7 @@ namespace MissionPlannerLinux
         const string Library = "libSDL2-2.0.so.0";
 
         public const uint InitVideo = 0x20;
-        public const uint WindowOpenGl = 0x2, WindowHidden = 0x8, WindowResizable = 0x20, WindowMaximized = 0x80;
+        public const uint WindowOpenGl = 0x2, WindowHidden = 0x8, WindowResizable = 0x20;
         public const int GlStencilSize = 7;
 
         public const uint Quit = 0x100, WindowEvent = 0x200, KeyDown = 0x300, KeyUp = 0x301, TextInput = 0x303,
@@ -60,6 +60,9 @@ namespace MissionPlannerLinux
 
         [DllImport(Library)]
         public static extern void SDL_SetWindowMinimumSize(IntPtr window, int width, int height);
+
+        [DllImport(Library)]
+        public static extern void SDL_MaximizeWindow(IntPtr window);
 
         [DllImport(Library)]
         public static extern void SDL_SetWindowTitle(IntPtr window, [MarshalAs(UnmanagedType.LPUTF8Str)] string title);
