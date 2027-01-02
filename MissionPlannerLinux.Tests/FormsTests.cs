@@ -1041,10 +1041,14 @@ namespace MissionPlannerLinux.Tests
                 var (waits, heard, left) = forms.Ask(Open);
                 Assert.IsTrue(waits.Join(3000), "it waits forever");
                 Assert.IsInstanceOfType(heard[0], typeof(ObjectDisposedException));
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-                Assert.IsFalse(left.IsAlive, "the page stays");
+                // the forms' thread can be at its last message for it still
+                Assert.IsTrue(SpinWait.SpinUntil(() =>
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
+                    return !left.IsAlive;
+                }, 5000), "the page stays");
             }
         }
     }
