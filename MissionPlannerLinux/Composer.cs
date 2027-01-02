@@ -7,7 +7,7 @@ using SkiaSharp;
 
 namespace MissionPlannerLinux
 {
-    // Lays the windows over one another for a frame, and the text cursor on top.
+    // Lays the windows over one another for a frame, and the text cursor and the line of what is dragged on top.
     sealed class Composer
     {
         // A page that opens is shown once all of it is painted, or there would be holes in it. What is not painted
@@ -40,9 +40,14 @@ namespace MissionPlannerLinux
                     Console.WriteLine(e);
                 }
 
-            if (XplatUIMine.TextCursor(out var at))
-                using (var paint = new SKPaint { Color = SKColors.White, BlendMode = SKBlendMode.Difference })
-                    canvas.DrawRect(SKRect.Create(at.X, at.Y, at.Width, at.Height), paint);
+            // Neither inverts what it lies on. A V3D, the chip of a Raspberry Pi, says that it can, and draws nothing then.
+            if (XplatUIMine.TextCursor(out var at, out var color))
+                Fill(canvas, at, new SKColor((uint) color.ToArgb()));
+            if (XplatUIMine.DraggedLine(out at))
+            {
+                Fill(canvas, System.Drawing.Rectangle.Inflate(at, 1, 1), SKColors.Black);
+                Fill(canvas, at, SKColors.White);
+            }
 
             // the page can have begun to change meanwhile
             if (changes != XplatUIMine.Changes && waited.Elapsed < longest)
@@ -53,6 +58,12 @@ namespace MissionPlannerLinux
 
             waited.Reset();
             return true;
+        }
+
+        static void Fill(SKCanvas canvas, System.Drawing.Rectangle at, SKColor color)
+        {
+            using (var paint = new SKPaint { Color = color })
+                canvas.DrawRect(SKRect.Create(at.X, at.Y, at.Width, at.Height), paint);
         }
 
         bool IsWhole(List<Hwnd> windows)

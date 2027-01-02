@@ -785,32 +785,83 @@ namespace MissionPlannerLinux.Tests
             }
         }
 
+        [DataTestMethod]
+        [DataRow(Orientation.Vertical, StdCursor.VSplit, Msg.WM_LBUTTONDOWN)]
+        [DataRow(Orientation.Horizontal, StdCursor.HSplit, Msg.WM_LBUTTONDOWN)]
+        [DataRow(Orientation.Vertical, StdCursor.VSplit, Msg.WM_LBUTTONDBLCLK)]
+        public void ASplitterShowsThatItCanBeDraggedAndWhereTo(Orientation orientation, StdCursor pointer, Msg press)
+        {
+            var split = new SplitContainer { Size = new Size(300, 300), Orientation = orientation, SplitterDistance = 100 };
+            var form = new Form { ClientSize = new Size(400, 400) };
+            form.Controls.Add(split);
+            using (var forms = FormsThread.Run(form))
+            {
+                var bar = forms.Ask(() => split.SplitterRectangle);
+                var way = orientation == Orientation.Vertical ? new Size(50, 0) : new Size(0, 50);
+                var from = new Point(bar.X + 1, bar.Y + 1);
+                var to = from + way;
+                MoveMouse(forms, split, from.X, from.Y);
+                Assert.AreEqual(pointer, XplatUIMine.Pointer, "over it");
+                Mouse(forms, press, split, from.X, from.Y, 1);
+                Assert.IsFalse(XplatUIMine.DraggedLine(out _), "it has not moved yet");
+                for (var part = 1; part <= 5; part++)
+                {
+                    XplatUIMine.PaintPending = false;
+                    Mouse(forms, Msg.WM_MOUSEMOVE, split, from.X + way.Width * part / 5, from.Y + way.Height * part / 5, 1);
+                    Assert.IsTrue(XplatUIMine.PaintPending, "no frame is asked for");
+                }
+
+                Assert.AreEqual(pointer, XplatUIMine.Pointer, "while it is dragged");
+                Assert.IsTrue(XplatUIMine.DraggedLine(out var line), "no line");
+                Assert.AreEqual(forms.Ask(() => split.RectangleToScreen(new Rectangle(bar.Location + way, bar.Size))), line);
+                XplatUIMine.PaintPending = false;
+                Mouse(forms, Msg.WM_LBUTTONUP, split, to.X, to.Y);
+                Assert.IsFalse(XplatUIMine.DraggedLine(out _), "the line stays");
+                Assert.IsTrue(XplatUIMine.PaintPending, "no frame without the line is asked for");
+                Assert.AreEqual(150, forms.Ask(() => split.SplitterDistance));
+
+                // nor does it come back with another button, or when a control takes it away after the release
+                Mouse(forms, Msg.WM_RBUTTONDOWN, form, 350, 350, 2);
+                Assert.IsFalse(XplatUIMine.DraggedLine(out _), "it comes back");
+                Mouse(forms, Msg.WM_RBUTTONUP, form, 350, 350);
+                forms.Ask(() =>
+                {
+                    XplatUI.driver.DrawReversibleRectangle(split.Handle, bar, 1);
+                    return 0;
+                });
+                Mouse(forms, Msg.WM_RBUTTONDOWN, form, 350, 350, 2);
+                Assert.IsFalse(XplatUIMine.DraggedLine(out _), "it comes back after the release");
+                Mouse(forms, Msg.WM_RBUTTONUP, form, 350, 350);
+            }
+        }
+
         [TestMethod]
         public void TextCursorBlinks()
         {
-            var box = new TextBox { Text = "ab", Location = new Point(20, 30) };
+            var box = new TextBox { Text = "ab", Location = new Point(20, 30), ForeColor = Color.Lime };
             var other = new Button { Top = 100 };
             var form = new Form();
             // the HUD paints all the time too
             form.Controls.AddRange(new Control[] { box, other, new Restless { Top = 200 } });
             using (var forms = FormsThread.Run(form))
             {
-                bool Seen(bool seen) => SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _) == seen, 2000);
+                bool Seen(bool seen) => SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _, out _) == seen, 2000);
 
                 forms.Ask(() => box.Focus());
                 for (var i = 0; i < 2; i++)
                 {
                     Assert.IsTrue(Seen(true), "not seen");
-                    XplatUIMine.TextCursor(out var at);
+                    XplatUIMine.TextCursor(out var at, out var color);
                     var around = forms.Ask(() => box.RectangleToScreen(box.ClientRectangle));
                     Assert.IsTrue(at.Width >= 1 && at.Height > 5 && around.Contains(at), at + " in " + around);
+                    Assert.AreEqual(Color.Lime, color);
                     XplatUIMine.PaintPending = false;
                     Assert.IsTrue(Seen(false), "always seen");
                     var away = Stopwatch.StartNew();
                     Assert.IsTrue(XplatUIMine.PaintPending, "no frame is asked for");
                     Thread.Sleep(200);
                     // a busy computer can sleep for longer, and it is back after half a second
-                    Assert.IsFalse(XplatUIMine.TextCursor(out _) && away.ElapsedMilliseconds < 400, "away for a moment only");
+                    Assert.IsFalse(XplatUIMine.TextCursor(out _, out _) && away.ElapsedMilliseconds < 400, "away for a moment only");
                 }
 
                 forms.Ask(() => other.Focus());
@@ -830,13 +881,13 @@ namespace MissionPlannerLinux.Tests
             {
                 forms.Ask(() => box.Focus());
                 var caret = Rectangle.Empty;
-                Assert.IsTrue(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out caret), 2000));
+                Assert.IsTrue(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out caret, out _), 2000));
                 caret = forms.Ask(() => box.RectangleToClient(caret));
                 // scrolled out of the panel, and just out of it
                 foreach (var top in new[] { 150, panel.Height - caret.Y })
                 {
                     forms.Ask(() => box.Top = top);
-                    Assert.IsFalse(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _), 1100), "at " + top);
+                    Assert.IsFalse(SpinWait.SpinUntil(() => XplatUIMine.TextCursor(out _, out _), 1100), "at " + top);
                 }
             }
         }

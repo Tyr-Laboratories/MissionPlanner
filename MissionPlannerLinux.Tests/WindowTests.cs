@@ -127,6 +127,24 @@ namespace MissionPlannerLinux.Tests
             });
         }
 
+        // Inverted, it was not seen on every chip. In the colour of its text it is.
+        [TestMethod]
+        public void TheTextCursorHasTheColourOfItsText() => WithBoxes((first, second) =>
+        {
+            App.Do(() =>
+            {
+                first.ForeColor = Color.Lime;
+                first.Focus();
+            });
+            App.Wait(() =>
+            {
+                if (!XplatUIMine.TextCursor(out var at, out _))
+                    return false;
+                using (var picture = App.Picture("text-cursor.png"))
+                    return picture.GetPixel(at.X, at.Y + at.Height / 2) == SKColors.Lime;
+            }, 10, "it is not seen");
+        });
+
         // Mission Planner is busy while the mouse and the keys are used, so that all of it waits together.
         static void WhileBusy(string input)
         {
@@ -720,6 +738,36 @@ namespace MissionPlannerLinux.Tests
             {
                 Volatile.Write(ref end, true);
                 App.Settle();
+            }
+        }
+
+        [TestMethod]
+        public void TheLineOfADraggedSplitterIsSeen()
+        {
+            App.Do(() => MainV2.View.ShowScreen("FlightData"));
+            App.Settle();
+            var split = App.Ask(() => (SplitContainer) FlightData.instance.Controls.Find("MainH", true)[0]);
+            var from = App.Ask(() => split.PointToScreen(new Point(split.SplitterDistance + split.SplitterWidth / 2, 600)));
+            SKColor[] Around(SKBitmap picture) => Enumerable.Range(from.X + 90, 20).Select(x => picture.GetPixel(x, from.Y + 100)).ToArray();
+            using (var before = App.Picture("splitter.png"))
+            {
+                App.X($"mousemove {from.X} {from.Y} mousedown 1 mousemove {from.X + 50} {from.Y}");
+                App.Settle();
+                App.X($"mousemove {from.X + 100} {from.Y}");
+                App.Settle();
+                try
+                {
+                    using (var during = App.Picture("splitter-dragged.png"))
+                        CollectionAssert.IsSubsetOf(new[] { SKColors.Black, SKColors.White }, Around(during), "no line");
+                }
+                finally
+                {
+                    App.X($"mousemove {from.X} {from.Y} mouseup 1");
+                }
+
+                App.Settle();
+                using (var after = App.Picture("splitter-let-go.png"))
+                    CollectionAssert.AreEqual(Around(before), Around(after), "the line stays");
             }
         }
 
