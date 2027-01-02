@@ -18,7 +18,8 @@ namespace MissionPlanner.Utilities
         private static readonly ILog log =
             LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        private static Dictionary<string,XDocument> _parameterMetaDataXML = new Dictionary<string, XDocument>();
+        // by vehicle, and there each parameter by its name, in the order of the file. Pages ask from several threads
+        private static Dictionary<string, ILookup<string, XElement>> _parameterMetaDataXML = new Dictionary<string, ILookup<string, XElement>>();
 
         private static string[] vehicles = new[]
         {
@@ -45,8 +46,9 @@ namespace MissionPlanner.Utilities
         /// </summary>
         public static void CheckLoad(string vehicle = "")
         {
-            if (!_parameterMetaDataXML.ContainsKey(vehicle))
-                Reload(vehicle);
+            lock (_parameterMetaDataXML)
+                if (!_parameterMetaDataXML.ContainsKey(vehicle))
+                    Reload(vehicle);
         }
 
         public static async Task GetMetaDataVersioned(Version version)
@@ -78,8 +80,9 @@ namespace MissionPlanner.Utilities
 
                     var veh = vehicles.First(b => b.Contains(a));
 
-                    if(_parameterMetaDataXML.ContainsKey(a + version.ToString()))
-                        _parameterMetaDataXML[veh] = _parameterMetaDataXML[a + version.ToString()];
+                    lock (_parameterMetaDataXML)
+                        if(_parameterMetaDataXML.ContainsKey(a + version.ToString()))
+                            _parameterMetaDataXML[veh] = _parameterMetaDataXML[a + version.ToString()];
                 }
                 catch (Exception ex) { log.Error(ex); }
             });
@@ -153,7 +156,8 @@ namespace MissionPlanner.Utilities
 
         public static void Reset()
         {
-            _parameterMetaDataXML.Clear();
+            lock (_parameterMetaDataXML)
+                _parameterMetaDataXML.Clear();
         }
 
         public static void Reload(string vehicle = "")
@@ -165,7 +169,10 @@ namespace MissionPlanner.Utilities
             {
                 if (File.Exists(paramMetaDataXMLFileName))
                 {
-                    _parameterMetaDataXML[vehicle] = XDocument.Load(paramMetaDataXMLFileName);
+                    var parameters = XDocument.Load(paramMetaDataXMLFileName).Element("paramfile").Elements().Elements()
+                        .Where(group => group.HasAttributes).Elements().ToLookup(param => param.Attribute("name")?.Value);
+                    lock (_parameterMetaDataXML)
+                        _parameterMetaDataXML[vehicle] = parameters;
                 }
 
             }
@@ -213,52 +220,43 @@ namespace MissionPlanner.Utilities
             if (metaKey == ParameterMetaDataConstants.User)
                 metaKey = "user";
 
-            if (_parameterMetaDataXML.ContainsKey(vechileType))
+            ILookup<string, XElement> parameters;
+            lock (_parameterMetaDataXML)
+                _parameterMetaDataXML.TryGetValue(vechileType, out parameters);
+
+            if (parameters != null)
             {
                 try
                 {
-                    var vechileKey = vechileType + ":" + nodeKey;
-                    foreach (var paramfile in _parameterMetaDataXML[vechileType].Element("paramfile").Elements())
+                    // the vehicle's own come first in the file
+                    foreach (var param in parameters[vechileType + ":" + nodeKey].Concat(parameters[nodeKey]))
                     {
-                        foreach (var parameters in paramfile.Elements())
+                        if (param.Attribute(metaKey) != null)
                         {
-                            if (parameters.HasAttributes)
+                            return param.Attribute(metaKey).Value;
+                        }
+                        if (metaKey == ParameterMetaDataConstants.Values)
+                        {
+                            var ans = "";
+                            param.Elements("values").Elements().ForEach(a =>
                             {
-                                foreach (var param in parameters.Elements())
+                                if (a.Name == "value")
                                 {
-                                    if (param.Attribute("name").Value == vechileKey ||
-                                        param.Attribute("name").Value == nodeKey)
-                                    {
-                                        if (param.Attribute(metaKey) != null)
-                                        {
-                                            return param.Attribute(metaKey).Value;
-                                        }
-                                        if (metaKey == ParameterMetaDataConstants.Values)
-                                        {
-                                            var ans = "";
-                                            param.Elements("values").Elements().ForEach(a =>
-                                            {
-                                                if (a.Name == "value")
-                                                {
-                                                    var code = a.Attribute("code");
-                                                    var value = a.Value.ToString();
-                                                    ans += String.Format("{0}:{1},", code.Value, value);
-                                                }
-                                            });
-                                            return ans;
-                                        }
-                                        foreach (var xElement in param.Elements())
-                                        {
-                                            if (xElement.Name == "field")
-                                            {
-                                                var name = xElement.Attribute("name");
-                                                if (name != null && name.Value == metaKey)
-                                                {
-                                                    return xElement.Value;
-                                                }
-                                            }
-                                        }
-                                    }
+                                    var code = a.Attribute("code");
+                                    var value = a.Value.ToString();
+                                    ans += String.Format("{0}:{1},", code.Value, value);
+                                }
+                            });
+                            return ans;
+                        }
+                        foreach (var xElement in param.Elements())
+                        {
+                            if (xElement.Name == "field")
+                            {
+                                var name = xElement.Attribute("name");
+                                if (name != null && name.Value == metaKey)
+                                {
+                                    return xElement.Value;
                                 }
                             }
                         }
