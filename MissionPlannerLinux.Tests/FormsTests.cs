@@ -927,6 +927,29 @@ namespace MissionPlannerLinux.Tests
                     }));
                     Assert.AreEqual("Aé@", forms.Ask(Clipboard.GetText));
                     Assert.IsTrue(forms.Ask(Clipboard.ContainsText));
+
+                    // A line that is copied from a table or a terminal has its end with it. A box of one line takes the
+                    // first line alone, as on Windows: a second one is not seen, and stays when the text is written over.
+                    foreach (var end in new[] { "\n", "\r\n", "\r", "\r\n34\r\n" })
+                    {
+                        kept = "825" + end;
+                        Assert.AreEqual("825", forms.Ask(() =>
+                        {
+                            to.Multiline = false;
+                            to.SelectAll();
+                            to.Paste();
+                            return to.Text;
+                        }));
+                        Assert.AreEqual(1, forms.Ask(() => to.Lines.Length));
+                    }
+                    kept = "12\n34";
+                    Assert.AreEqual("12|34", forms.Ask(() =>
+                    {
+                        to.Multiline = true;
+                        to.SelectAll();
+                        to.Paste();
+                        return string.Join("|", to.Lines);
+                    }));
                 }
             }
             finally
