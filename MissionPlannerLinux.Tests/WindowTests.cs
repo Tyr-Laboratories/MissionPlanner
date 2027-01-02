@@ -405,6 +405,51 @@ namespace MissionPlannerLinux.Tests
             Assert.AreNotEqual(0, paints);
         }
 
+        // What takes long for each place of the mouse leaves some out. It does not run after it, and all else goes on.
+        [TestMethod]
+        public void AMouseThatIsTooFastLeavesNothingWaiting()
+        {
+            Form form = null;
+            Panel slow = null;
+            var other = new System.Windows.Forms.Timer { Interval = 50 };
+            int ticks = 0, paints = 0;
+            var at = Point.Empty;
+            App.Do(() =>
+            {
+                form = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(400, 300), ClientSize = new Size(600, 200) };
+                slow = new Panel { Dock = DockStyle.Fill };
+                slow.MouseMove += (sender, e) =>
+                {
+                    at = e.Location;
+                    slow.Invalidate();
+                    Thread.Sleep(60);
+                };
+                slow.Paint += (sender, e) => paints++;
+                other.Tick += (sender, e) => ticks++;
+                form.Controls.Add(slow);
+                form.Show();
+                other.Start();
+            });
+            try
+            {
+                App.Settle();
+                var from = App.Ask(() => slow.PointToScreen(new Point(20, 20)));
+                App.X($"mousemove {from.X} {from.Y} mousedown 1");
+                App.Settle();
+                ticks = paints = 0;
+                App.X(string.Concat(Enumerable.Range(1, 100).Select(i => $"mousemove {from.X + 5 * i} {from.Y + i} sleep 0.01 ")));
+                var (ticked, painted) = (ticks, paints);
+                App.Wait(() => at == new Point(520, 120), 1, "it is at " + at);
+                Assert.IsTrue(ticked >= 5 && painted >= 5, ticked + " ticks and " + painted + " paints while the mouse moved");
+            }
+            finally
+            {
+                App.X("mouseup 1");
+                App.Do(other.Dispose);
+                App.Do(form.Close);
+            }
+        }
+
         [TestMethod]
         public void TheMapGoesWithTheMouse()
         {

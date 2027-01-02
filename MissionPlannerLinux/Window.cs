@@ -79,7 +79,7 @@ namespace MissionPlannerLinux
             while (planner.IsAlive)
             {
                 // it looks around ten times a second without a cause, and sooner when it waits for something
-                if (Sdl.SDL_WaitEventTimeout(out var e, composer.Waits || Ends ? 20 : 100) != 0)
+                if (Sdl.SDL_WaitEventTimeout(out var e, composer.Waits || input.Waits || Ends ? 20 : 100) != 0)
                     do
                         Take(e);
                     while (Sdl.SDL_PollEvent(out e) != 0);

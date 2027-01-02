@@ -59,7 +59,7 @@ namespace MissionPlannerLinux
                     Button(e, At(e));
                     break;
                 case Sdl.MouseWheel:
-                    MouseRests();
+                    Move();
                     var turned = (int) Math.Round(e.WheelY * 120);
                     Mouse(Msg.WM_MOUSEWHEEL, (IntPtr) (turned << 16 | buttons), Point.Empty);
                     break;
@@ -77,8 +77,19 @@ namespace MissionPlannerLinux
             }
         }
 
-        // A mouse tells of a hundred places and more in a frame. The forms hear of the last one.
+        // True while the mouse has a new place that the forms have not heard of.
+        public bool Waits => moved != null;
+
+        // A mouse tells of a hundred places and more in a frame. The forms hear of the last one, and of none while
+        // they are busy with what came before: messages go before paints and timers, so places that wait in a row
+        // would hold up the whole page until the last one is done.
         public void MouseRests()
+        {
+            if (Volatile.Read(ref count) == 0)
+                Move();
+        }
+
+        void Move()
         {
             if (moved is { } at)
                 Mouse(Msg.WM_MOUSEMOVE, (IntPtr) buttons, at);
@@ -101,7 +112,7 @@ namespace MissionPlannerLinux
             if (mask == 0)
                 return;
             moved = at;
-            MouseRests();
+            Move();
             var pressed = e.Type == Sdl.MouseDown;
             buttons = pressed ? buttons | mask : buttons & ~mask;
             Mouse(!pressed ? up : e.Clicks == 2 ? twice : down, (IntPtr) buttons, at);
