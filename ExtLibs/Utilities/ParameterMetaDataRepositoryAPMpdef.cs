@@ -210,8 +210,6 @@ namespace MissionPlanner.Utilities
             if (vechileType == "ArduTracker")
                 vechileType = "AntennaTracker";
 
-            CheckLoad(vechileType);
-
             // remap keys
             if (metaKey == ParameterMetaDataConstants.DisplayName)
                 metaKey = "humanName";
@@ -221,8 +219,12 @@ namespace MissionPlanner.Utilities
                 metaKey = "user";
 
             ILookup<string, XElement> parameters;
+            // in one go, or a download that is done takes them out in between
             lock (_parameterMetaDataXML)
+            {
+                CheckLoad(vechileType);
                 _parameterMetaDataXML.TryGetValue(vechileType, out parameters);
+            }
 
             if (parameters != null)
             {

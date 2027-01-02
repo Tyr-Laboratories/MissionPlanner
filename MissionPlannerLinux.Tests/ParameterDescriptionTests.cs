@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using MissionPlanner.Utilities;
 
@@ -43,6 +44,30 @@ namespace MissionPlannerLinux.Tests
             Assert.AreEqual("us", Ask("TRIM", ParameterMetaDataConstants.Units));
             Assert.AreEqual("", Ask("HIDDEN", ParameterMetaDataConstants.Description));
             Assert.AreEqual("", Ask("NONE", ParameterMetaDataConstants.Description));
+        }
+
+        // A download that is done takes the old ones out, and that can be between two steps of a question.
+        [TestMethod]
+        public void ADescriptionIsThereWhileNewOnesCome()
+        {
+            Describe("<parameters name=\"A_\"><param name=\"A_PIN\" documentation=\"Where it is\"></param></parameters>");
+            var end = false;
+            var other = new Thread(() =>
+            {
+                while (!Volatile.Read(ref end))
+                    ParameterMetaDataRepositoryAPMpdef.Reset();
+            });
+            other.Start();
+            try
+            {
+                for (var i = 0; i < 3000; i++)
+                    Assert.AreEqual("Where it is", Ask("A_PIN", ParameterMetaDataConstants.Description), "question " + i);
+            }
+            finally
+            {
+                Volatile.Write(ref end, true);
+                other.Join();
+            }
         }
 
         // The full list asks five times for each of 1400 parameters. ArduPilot's file has 6000, and to walk through it for
