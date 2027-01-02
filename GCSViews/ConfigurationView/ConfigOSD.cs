@@ -99,7 +99,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             var config = ConfigFactory.Create(parameters, Enumerable.Range(5, 2));
 
             // Create a names list of all available Mav parameters
-            var allparameterNames = MainV2.comPort.MAV.param.Select(p => p.Name).ToList();
+            var allparameterNames = MainV2.comPort.MAV.param.Keys.ToList();
             allparameterNames.Sort();
 
             var dialog = new SetupDialog(allparameterNames.ToArray(), config.Screens, assignedFunctions);

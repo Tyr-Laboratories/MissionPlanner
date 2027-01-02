@@ -21,7 +21,8 @@ namespace MissionPlanner.GCSViews.ConfigurationView
             }
             Enabled = true;
 
-            var list = MainV2.comPort.MAV.param.Where(a => (a.Name.Contains("_ID") || a.Name.Contains("_DEVID")) && !a.Name.Contains("_IDX") && !a.Name.Contains("FRSKY"))
+            // The link's thread changes the parameters meanwhile
+            var list = MainV2.comPort.MAV.param.ToArray().Where(a => (a.Name.Contains("_ID") || a.Name.Contains("_DEVID")) && !a.Name.Contains("_IDX") && !a.Name.Contains("FRSKY"))
                 .Select((a, b) => new DeviceInfo(b, a.Name, (uint) a.Value))
                 .OrderBy((a) => a.ParamName).ToList();
 

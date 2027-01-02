@@ -85,13 +85,16 @@ namespace MissionPlanner.GCSViews.ConfigurationView
 
         public void Activate()
         {
+            // The link's thread changes the parameters meanwhile
+            var parameters = MainV2.comPort.MAV.param.ToArray();
+
             // COMPASS_DEV_ID get a list of all connected devices
-            list = MainV2.comPort.MAV.param.Where(a => a.Name.StartsWith("COMPASS") && a.Name.Contains("DEV_ID") && a.Value != 0)
+            list = parameters.Where(a => a.Name.StartsWith("COMPASS") && a.Name.Contains("DEV_ID") && a.Value != 0)
                 .Select((a, b) => new CompassDeviceInfo(b, a.Name, (uint) a.Value))
                 .OrderBy((a) => a.ParamName).ToList();
 
             // COMPASS_PRIO get a list of all prios
-            var prio = MainV2.comPort.MAV.param.Where(a => a.Name.StartsWith("COMPASS_PRIO") && a.Value != 0)
+            var prio = parameters.Where(a => a.Name.StartsWith("COMPASS_PRIO") && a.Value != 0)
                 .Select((a, b) => new CompassDeviceInfo(b, a.Name, (uint)a.Value))
                 .OrderBy((a) => a.ParamName).ToList();
 
