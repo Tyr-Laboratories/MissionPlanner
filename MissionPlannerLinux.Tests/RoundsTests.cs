@@ -181,9 +181,13 @@ namespace MissionPlannerLinux.Tests
                     App.Wait(() => closed.IsCompleted);
                 }
 
+                var menu = FlightData.instance.gMapControl1.ContextMenuStrip;
                 App.X("mousemove 900 400 click 3");
+                App.Wait(() => menu.Visible, 10, "no menu");
                 App.Settle();
                 App.X("key Escape");
+                // a key that comes late closes the next dialog
+                App.Wait(() => !menu.Visible, 10, "the menu stays");
             });
         }
     }
