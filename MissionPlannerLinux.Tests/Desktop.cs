@@ -21,6 +21,13 @@ namespace MissionPlannerLinux.Tests
         [DllImport(Library)]
         static extern int XSendEvent(IntPtr display, IntPtr window, bool propagate, IntPtr mask, IntPtr[] e);
 
+        delegate int ErrorHandler(IntPtr display, IntPtr error);
+
+        [DllImport(Library)]
+        static extern IntPtr XSetErrorHandler(ErrorHandler handler);
+
+        static readonly ErrorHandler ignores = (display, error) => 0;
+
         [DllImport(Library)]
         static extern IntPtr XDefaultRootWindow(IntPtr display);
 
@@ -58,6 +65,8 @@ namespace MissionPlannerLinux.Tests
         {
             var display = XOpenDisplay(IntPtr.Zero);
             Assert.AreNotEqual(IntPtr.Zero, display);
+            // the window can have closed since. Without a handler that ends the tests
+            XSetErrorHandler(ignores);
             // an XClientMessageEvent: type, serial, send_event, display, window, message_type, format, data
             var e = new IntPtr[24];
             e[0] = (IntPtr) 33;
