@@ -101,6 +101,11 @@
 
         public RectLatLng Bounds { get; private set; }
 
+        /// <summary>
+        /// the local points are to be computed before it is drawn: the map has moved, or they never were
+        /// </summary>
+        internal bool HasMoved = true;
+
 #if !PocketPC
         /// <summary>
         /// Indicates whether the specified point is contained within this System.Drawing.Drawing2D.GraphicsPath
@@ -110,7 +115,7 @@
         /// <returns></returns>
         public bool IsInsideLocal(int x, int y)
       {
-          if (graphicsPath != null)
+          if (graphicsPath != null && !HasMoved)
           {
               return graphicsPath.IsVisible(x, y);
           }

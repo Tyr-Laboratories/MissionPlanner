@@ -253,7 +253,8 @@ namespace GMap.NET.WindowsForms
         }
 
         /// <summary>
-        /// updates local positions of objects
+        /// updates local positions of objects. Those of polygons and routes follow when they are drawn: there can be
+        /// thousands, each with hundreds of points, and hardly any of them in view
         /// </summary>
         public void ForceUpdate()
         {
@@ -269,20 +270,40 @@ namespace GMap.NET.WindowsForms
 
                 foreach (GMapPolygon obj in Polygons)
                 {
-                    if (obj.IsVisible)
-                    {
-                        Control.UpdatePolygonLocalPosition(obj);
-                    }
+                    obj.HasMoved = true;
                 }
 
                 foreach (GMapRoute obj in Routes)
                 {
-                    if (obj.IsVisible)
-                    {
-                        Control.UpdateRouteLocalPosition(obj);
-                    }
+                    obj.HasMoved = true;
                 }
             }
+        }
+
+        /// <summary>
+        /// what the control shows of the world. Its ViewArea is another part when the map is turned, and between two
+        /// steps of the zoom
+        /// </summary>
+        RectLatLng GetView()
+        {
+            // a line is wider than its points
+            const int border = 20;
+            var corners = new[]
+            {
+                Control.FromLocalToLatLng(-border, -border), Control.FromLocalToLatLng(Control.Width + border, -border),
+                Control.FromLocalToLatLng(-border, Control.Height + border), Control.FromLocalToLatLng(Control.Width + border, Control.Height + border)
+            };
+            return RectLatLng.FromLTRB(corners.Min(c => c.Lng), corners.Max(c => c.Lat), corners.Max(c => c.Lng), corners.Min(c => c.Lat));
+        }
+
+        /// <summary>
+        /// true also for a shape whose bounds are not known yet, or with other points than they were computed of. An
+        /// overlay can be filled before it is on a map
+        /// </summary>
+        static bool IsInView(MapRoute shape, int computed, RectLatLng bounds, RectLatLng view)
+        {
+            return shape.Points.Count != computed ||
+                   bounds.Right >= view.Left && bounds.Top >= view.Bottom && bounds.Left <= view.Right && bounds.Bottom <= view.Top;
         }
 
         /// <summary>
@@ -293,12 +314,19 @@ namespace GMap.NET.WindowsForms
         {
             if (Control != null)
             {
+                var view = GetView();
+
                 if (Control.RoutesEnabled)
                 {
                     foreach (GMapRoute r in Routes.ToArray())
                     {
-                        if (r.IsVisible)
+                        if (r.IsVisible && IsInView(r, r.LocalPoints.Count, r.Bounds, view))
                         {
+                            if (r.HasMoved)
+                            {
+                                r.HasMoved = false;
+                                Control.UpdateRouteLocalPosition(r);
+                            }
                             r.OnRender(g);
                         }
                     }
@@ -306,18 +334,13 @@ namespace GMap.NET.WindowsForms
 
                 if (Control.PolygonsEnabled)
                 {
-                    var viewarea = Control.ViewArea;
-                    //viewarea.Inflate(1, 1);
                     int b = 0;
                     foreach (GMapPolygon r in Polygons.ToArray())
                     {
                         if (r.Points.Count <= 1)
                             continue;
 
-                        if (r.Bounds.Right < viewarea.Left ||
-                            r.Bounds.Top < viewarea.Bottom ||
-                            r.Bounds.Left > viewarea.Right ||
-                            r.Bounds.Bottom > viewarea.Top)
+                        if (!IsInView(r, r.LocalPoints.Count, r.Bounds, view))
                         {  
                             continue;
                         }
@@ -326,6 +349,11 @@ namespace GMap.NET.WindowsForms
                             if (r.IsVisible)
                             {
                                 b++;
+                                if (r.HasMoved)
+                                {
+                                    r.HasMoved = false;
+                                    Control.UpdatePolygonLocalPosition(r);
+                                }
                                 r.OnRender(g);
                             }
                         }

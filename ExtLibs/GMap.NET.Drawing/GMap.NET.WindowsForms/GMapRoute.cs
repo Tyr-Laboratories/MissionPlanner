@@ -4,6 +4,7 @@
     using System.Collections.Generic;
     using System.Drawing;
     using System.Drawing.Drawing2D;
+    using System.Linq;
     using System.Runtime.Serialization;
     //using System.Windows.Forms;
     using GMap.NET;    
@@ -98,6 +99,13 @@
             }
         }
 
+        public RectLatLng Bounds { get; private set; }
+
+        /// <summary>
+        /// the local points are to be computed before it is drawn: the map has moved, or they never were
+        /// </summary>
+        internal bool HasMoved = true;
+
 #if !PocketPC
         /// <summary>
         /// Indicates whether the specified point is contained within this System.Drawing.Drawing2D.GraphicsPath
@@ -107,7 +115,7 @@
         /// <returns></returns>
         public bool IsInside(int x, int y)
         {
-            if (graphicsPath != null)
+            if (graphicsPath != null && !HasMoved)
             {
                 return graphicsPath.IsOutlineVisible(x, y, Stroke);
             }
@@ -118,6 +126,13 @@
       GraphicsPath graphicsPath;
         public void UpdateGraphicsPath()
       {
+         // a copy, since a track grows on another thread
+         var points = Points.ToArray();
+         if(points.Length > 0)
+         {
+            Bounds = RectLatLng.FromLTRB(points.Min(a => a.Lng), points.Max(a => a.Lat), points.Max(a => a.Lng), points.Min(a => a.Lat));
+         }
+
          if(graphicsPath == null)
          {
             graphicsPath = new GraphicsPath();

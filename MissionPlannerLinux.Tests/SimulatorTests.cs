@@ -13,6 +13,7 @@ using MissionPlanner.GCSViews;
 using MissionPlanner.Joystick;
 using MissionPlanner.Log;
 using MissionPlanner.Utilities;
+using SkiaSharp;
 
 namespace MissionPlannerLinux.Tests
 {
@@ -111,6 +112,16 @@ namespace MissionPlannerLinux.Tests
             Assert.IsFalse(sent.Contains((uint) values), values.ToString());
         }
 
+        // The lines from one point of the mission to the next, which are of a yellow that little else is
+        static void AssertLines(string name)
+        {
+            using (var picture = App.Picture(name))
+            {
+                var yellow = picture.Pixels.Count(pixel => pixel is { Red: > 240, Green: > 200, Blue: < 40 });
+                Assert.IsTrue(yellow > 1000, name + " has " + yellow + " yellow pixels");
+            }
+        }
+
         [TestMethod]
         public void AMissionIsFlownAndItsLogOpens()
         {
@@ -147,13 +158,14 @@ namespace MissionPlannerLinux.Tests
             }, 20, "not read back");
             Assert.AreEqual(string.Join("\n", written), string.Join("\n", Rows()));
             App.Settle();
-            App.Picture("simulator-plan.png").Dispose();
+            AssertLines("simulator-plan.png");
 
             var data = FlightData.instance;
             App.Do(() =>
             {
                 MainV2.View.ShowScreen("FlightData");
                 data.tabControlactions.SelectedTab = data.tabControlactions.TabPages["tabActions"];
+                data.gMapControl1.Zoom = 16;
             });
             App.Settle();
             var state = MainV2.comPort.MAV.cs;
@@ -168,7 +180,7 @@ namespace MissionPlannerLinux.Tests
             App.Wait(() => state.Location.GetDistance(new PointLatLngAlt(47.503, 8.5)) < Parameters["WP_RADIUS"].Value, 30,
                 "it does not fly to the last point");
             Assert.IsTrue(state.alt > 40, state.alt + " m");
-            App.Picture("simulator-data.png").Dispose();
+            AssertLines("simulator-data.png");
 
             var log = Directory.GetFiles(folder, "*.BIN", SearchOption.AllDirectories).Single();
             LogBrowse browse = null;
