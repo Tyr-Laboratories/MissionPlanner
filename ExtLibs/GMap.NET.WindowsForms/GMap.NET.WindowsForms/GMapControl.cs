@@ -813,7 +813,7 @@ namespace GMap.NET.WindowsForms
 #if !PocketPC
                 if (!MobileMode)
                 {
-                    p.OffsetNegative(Core.renderOffset);
+                    p.OffsetNegative(DrawnOffset);
                 }
 #endif
 
@@ -829,6 +829,7 @@ namespace GMap.NET.WindowsForms
         public void UpdateRouteLocalPosition(GMapRoute route)
         {
             route.LocalPoints.Clear();
+            var offset = DrawnOffset;
 
             for (int i = 0; i < route.Points.Count; i++)
             {
@@ -838,7 +839,7 @@ namespace GMap.NET.WindowsForms
 #if !PocketPC
                 if (!MobileMode)
                 {
-                    p.OffsetNegative(Core.renderOffset);
+                    p.OffsetNegative(offset);
                 }
 #endif
 
@@ -868,6 +869,7 @@ namespace GMap.NET.WindowsForms
         public void UpdatePolygonLocalPosition(GMapPolygon polygon)
         {
             polygon.LocalPoints.Clear();
+            var offset = DrawnOffset;
 
             for (int i = 0; i < polygon.Points.Count; i++)
             {
@@ -877,7 +879,7 @@ namespace GMap.NET.WindowsForms
 #if !PocketPC
                 if (!MobileMode)
                 {
-                    p.OffsetNegative(Core.renderOffset);
+                    p.OffsetNegative(offset);
                 }
 #endif
 
@@ -1444,11 +1446,7 @@ namespace GMap.NET.WindowsForms
                 {
                     if (!MobileMode)
                     {
-                        var center = new GPoint(Width / 2, Height / 2);
-                        var delta = center;
-                        delta.OffsetNegative(Core.renderOffset);
-                        var pos = center;
-                        pos.OffsetNegative(delta);
+                        var pos = DrawnOffset;
 
                         e.RotateTransform(-Bearing);
 
@@ -1479,11 +1477,7 @@ namespace GMap.NET.WindowsForms
                         e.TextRenderingHint = TextRenderingHint.AntiAlias;
                         e.SmoothingMode = SmoothingMode.AntiAlias;
 
-                        var center = new GPoint(Width / 2, Height / 2);
-                        var delta = center;
-                        delta.OffsetNegative(Core.renderOffset);
-                        var pos = center;
-                        pos.OffsetNegative(delta);
+                        var pos = DrawnOffset;
 
                         e.RotateTransform(-Bearing);
 
@@ -1949,7 +1943,7 @@ namespace GMap.NET.WindowsForms
 #if !PocketPC
                                 if (!MobileMode)
                                 {
-                                    rp.OffsetNegative(Core.renderOffset);
+                                    rp.OffsetNegative(DrawnOffset);
                                 }
 #endif
                                 if (m.IsInside((int) rp.X, (int) rp.Y))
@@ -2041,6 +2035,15 @@ namespace GMap.NET.WindowsForms
             }
 
             return ret;
+        }
+
+        /// <summary>
+        /// how far the map is drawn from where its parts were computed. A map that is turned is dragged along its own
+        /// directions, and is seen to go along the window's
+        /// </summary>
+        public GPoint DrawnOffset
+        {
+            get { return ApplyRotation((int) Core.renderOffset.X, (int) Core.renderOffset.Y); }
         }
 
         Cursor cursorBefore = Cursors.Default;
@@ -2197,7 +2200,7 @@ namespace GMap.NET.WindowsForms
 #if !PocketPC
                                     if (!MobileMode)
                                     {
-                                        rp.OffsetNegative(Core.renderOffset);
+                                        rp.OffsetNegative(DrawnOffset);
                                     }
 #endif
                                     if (m.IsInside((int) rp.X, (int) rp.Y))
@@ -2252,7 +2255,7 @@ namespace GMap.NET.WindowsForms
 
                                     if (!MobileMode)
                                     {
-                                        rp.OffsetNegative(Core.renderOffset);
+                                        rp.OffsetNegative(DrawnOffset);
                                     }
 
                                     if (m.IsInsideLocal((int) rp.X, (int) rp.Y))
@@ -2378,7 +2381,9 @@ namespace GMap.NET.WindowsForms
 
             if (mouseIn && (!IsMouseOverMarker || IgnoreMarkerOnMouseWheel) && !Core.IsDragging)
             {
-                if (Core.mouseLastZoom.X != e.X && Core.mouseLastZoom.Y != e.Y)
+                // it becomes the offset, which is turned as the map is drawn
+                var mouse = ApplyRotationInversion(e.X, e.Y);
+                if (Core.mouseLastZoom.X != mouse.X && Core.mouseLastZoom.Y != mouse.Y)
                 {
                     if (MouseWheelZoomType == MouseWheelZoomType.MousePositionAndCenter)
                     {
@@ -2393,8 +2398,7 @@ namespace GMap.NET.WindowsForms
                         Core.position = FromLocalToLatLng(e.X, e.Y);
                     }
 
-                    Core.mouseLastZoom.X = e.X;
-                    Core.mouseLastZoom.Y = e.Y;
+                    Core.mouseLastZoom = mouse;
                 }
 
                 // set mouse position to map center
@@ -2490,6 +2494,23 @@ namespace GMap.NET.WindowsForms
         public PointLatLng FromLocalToLatLng(int x, int y)
         {
 #if !PocketPC
+            // the other way round than FromLatLngToLocal, which turns last
+            if (IsRotated)
+            {
+                System.Drawing.Point[] tt = new System.Drawing.Point[] {new System.Drawing.Point(x, y)};
+                rotationMatrixInvert.TransformPoints(tt);
+                var f = tt[0];
+
+                if (VirtualSizeEnabled)
+                {
+                    f.X += (Width - Core.vWidth) / 2;
+                    f.Y += (Height - Core.vHeight) / 2;
+                }
+
+                x = f.X;
+                y = f.Y;
+            }
+
             if (MapRenderTransform.HasValue)
             {
                 //var xx = (int)(Core.renderOffset.X + ((x - Core.renderOffset.X) / MapRenderTransform.Value));
@@ -2509,22 +2530,6 @@ namespace GMap.NET.WindowsForms
 
                 x = (int) (Core.renderOffset.X + ((x - Core.renderOffset.X) / MapRenderTransform.Value));
                 y = (int) (Core.renderOffset.Y + ((y - Core.renderOffset.Y) / MapRenderTransform.Value));
-            }
-
-            if (IsRotated)
-            {
-                System.Drawing.Point[] tt = new System.Drawing.Point[] {new System.Drawing.Point(x, y)};
-                rotationMatrixInvert.TransformPoints(tt);
-                var f = tt[0];
-
-                if (VirtualSizeEnabled)
-                {
-                    f.X += (Width - Core.vWidth) / 2;
-                    f.Y += (Height - Core.vHeight) / 2;
-                }
-
-                x = f.X;
-                y = f.Y;
             }
 #endif
             return Core.FromLocalToLatLng(x, y);

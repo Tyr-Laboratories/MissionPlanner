@@ -12,6 +12,7 @@ namespace GMap.NET.WindowsForms
         void UpdatePolygonLocalPosition(GMapPolygon gMapPolygon);
         void UpdateMarkerLocalPosition(GMapMarker gMapMarker);
         RectLatLng ViewArea { get; }
+        GPoint DrawnOffset { get; }
         bool PolygonsEnabled { get; set; }
         bool RoutesEnabled { get; set; }
         PointLatLng Position { get; set; }

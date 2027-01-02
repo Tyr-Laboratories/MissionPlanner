@@ -157,7 +157,8 @@ namespace GMap.NET.WindowsForms
             Rectangle r = area;
             if(Overlay != null && Overlay.Control != null)
             {
-               r.Offset((int)Overlay.Control.Core.renderOffset.X, (int)overlay.Control.Core.renderOffset.Y);
+               var offset = Overlay.Control.DrawnOffset;
+               r.Offset((int)offset.X, (int)offset.Y);
             }
             return r;
          }
