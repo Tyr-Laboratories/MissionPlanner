@@ -1447,13 +1447,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 _image.RotateDegrees(angle, 0, 0);
 
             if (order == MatrixOrder.Append)
-            {
-                //checkthis
-                var old = _image.TotalMatrix;
-                var extra = SKMatrix.CreateRotation(angle * 0.0174533f);
-                old = old.PreConcat(extra);
-                _image.SetMatrix(old);
-            }
+                Append(SKMatrix.CreateRotationDegrees(angle));
         }
 
 
@@ -1468,11 +1462,13 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 _image.Scale(sx, sy);
 
             if (order == MatrixOrder.Append)
-            {
-                var old = _image.TotalMatrix;
-                old = SKMatrix.CreateScaleTranslation(sx, sy, old.TransX, old.TransY);
-                _image.SetMatrix(old);
-            }
+                Append(SKMatrix.CreateScale(sx, sy));
+        }
+
+        // it comes after what the transforms so far have made
+        void Append(SKMatrix transform)
+        {
+            _image.SetMatrix(_image.TotalMatrix.PostConcat(transform));
         }
 
         public void SetClip(Graphics g)
@@ -1582,11 +1578,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 _image.Translate(f, f1);
 
             if (order == MatrixOrder.Append)
-            {
-                var old = _image.TotalMatrix;
-                old = SKMatrix.CreateScaleTranslation(old.ScaleX, old.ScaleY, f, f1);
-                _image.SetMatrix(old);
-            }
+                Append(SKMatrix.CreateTranslation(f, f1));
         }
 
         private static PointF ControlPoint(PointF l, PointF pt, float t)

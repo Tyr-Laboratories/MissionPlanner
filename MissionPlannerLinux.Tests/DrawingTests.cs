@@ -37,6 +37,43 @@ namespace MissionPlannerLinux.Tests
                 }
         }
 
+        // What is appended works on what the transforms before it have made.
+        [TestMethod]
+        public void AnAppendedTransformComesLast()
+        {
+            void Is(SKPoint expected, Action<Graphics> transform)
+            {
+                using (var bitmap = new SKBitmap(10, 10))
+                using (var canvas = new SKCanvas(bitmap))
+                using (var g = Graphics.FromCanvas(canvas))
+                {
+                    g.RotateTransform(90);
+                    g.TranslateTransform(5, 0);
+                    transform(g);
+                    var at = canvas.TotalMatrix.MapPoint(2, 0);
+                    Assert.IsTrue(SKPoint.Distance(expected, at) < 0.001, at + " in place of " + expected);
+                }
+            }
+
+            Is(new SKPoint(0, 7), g => { });
+            Is(new SKPoint(10, 8), g => g.TranslateTransform(10, 1, MatrixOrder.Append));
+            Is(new SKPoint(0, 21), g => g.ScaleTransform(2, 3, MatrixOrder.Append));
+            Is(new SKPoint(-7, 0), g => g.RotateTransform(90, MatrixOrder.Append));
+        }
+
+        [TestMethod]
+        public void AMatrixMovesPoints()
+        {
+            var matrix = new Matrix();
+            matrix.RotateAt(90, new PointF(10, 10));
+            var whole = new[] { new Point(13, 10), new Point(10, 12) };
+            matrix.TransformPoints(whole);
+            CollectionAssert.AreEqual(new[] { new Point(10, 13), new Point(8, 10) }, whole);
+            var parts = new[] { new PointF(13.5f, 10) };
+            matrix.TransformPoints(parts);
+            Assert.AreEqual(new PointF(10, 13.5f), parts[0]);
+        }
+
         // As on Windows. Else two lines beside one another cover each other, and a control has no upper and no left edge.
         [DataTestMethod]
         [DataRow(false)]

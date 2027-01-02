@@ -165,12 +165,10 @@ namespace System.Drawing.Drawing2D
             {
                 for (int i = 0; i < points.Length; i++)
                 {
-                    var output = points[i];
-                    var X = (double) output.X;
-                    var Y = (double) output.Y;
+                    var X = (double) points[i].X;
+                    var Y = (double) points[i].Y;
                     MultiplyPoint(ref X, ref Y);
-                    output.X = (int) X;
-                    output.Y = (int) Y;
+                    points[i] = new Point((int) Math.Round(X), (int) Math.Round(Y));
                 }
             }
         }
@@ -181,12 +179,10 @@ namespace System.Drawing.Drawing2D
             {
                 for (int i = 0; i < points.Length; i++)
                 {
-                    var output = points[i];
-                    var X = (double) output.X;
-                    var Y = (double) output.Y;
+                    var X = (double) points[i].X;
+                    var Y = (double) points[i].Y;
                     MultiplyPoint(ref X, ref Y);
-                    output.X = (float) X;
-                    output.Y = (float) Y;
+                    points[i] = new PointF((float) X, (float) Y);
                 }
             }
         }
@@ -197,12 +193,10 @@ namespace System.Drawing.Drawing2D
             {
                 for (int i = 0; i < points.Count; i++)
                 {
-                    var output = points[i];
-                    var X = (double) output.X;
-                    var Y = (double) output.Y;
+                    var X = (double) points[i].X;
+                    var Y = (double) points[i].Y;
                     MultiplyPoint(ref X, ref Y);
-                    output.X = (float) X;
-                    output.Y = (float) Y;
+                    points[i] = new PointF((float) X, (float) Y);
                 }
             }
         }
